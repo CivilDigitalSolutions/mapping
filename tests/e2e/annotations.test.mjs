@@ -8,9 +8,9 @@ let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser.close(); await server.close(); });
 
-/** Open the app with the preview switched on, with sample data on the map. */
+/** Open the app with sample data on the map and the Annotations box open. */
 async function openWithAnnotations(browser_, server_, opts = {}) {
-  const page = await openApp(browser_, server_, { query: '?annotations=1', ...opts });
+  const page = await openApp(browser_, server_, opts);
   await loadSamples(page);
   if (!(await page.locator('#anno-box').evaluate((d) => d.open))) await page.click('#anno-box > summary');
   return page;
@@ -31,17 +31,24 @@ async function saveDialog(page, text) {
   await settle(page);
 }
 
-test('the preview is off until it is switched on', async () => {
+test('annotations are there for everyone, and can be switched off', async () => {
   const plain = await openApp(browser, server);
-  assert.equal(await plain.locator('#anno-box').isVisible(), false, 'hidden by default');
-  const on = await openApp(browser, server, { query: '?annotations=1' });
-  assert.equal(await on.locator('#anno-box').isVisible(), true);
+  assert.equal(await plain.locator('#anno-box').isVisible(), true, 'on by default');
+  assert.equal(await plain.locator('#anno-box .badge-preview').count(), 0, 'no longer a preview');
+
+  const off = await openApp(browser, server, { query: '?annotations=0' });
+  assert.equal(await off.locator('#anno-box').isVisible(), false);
   // The choice is remembered for this browser, so the next visit needs no address
-  const again = await on.context().newPage();
+  const again = await off.context().newPage();
   await again.goto(server.url);
   await again.waitForFunction(() => document.querySelector('#storage-status')?.textContent.length > 0);
-  assert.equal(await again.locator('#anno-box').isVisible(), true, 'remembered');
-  assert.deepEqual(on.errors, []);
+  assert.equal(await again.locator('#anno-box').isVisible(), false, 'remembered');
+  // And it can be turned back on
+  await again.goto(`${server.url}?annotations=1`);
+  await again.waitForFunction(() => document.querySelector('#storage-status')?.textContent.length > 0);
+  assert.equal(await again.locator('#anno-box').isVisible(), true);
+  assert.deepEqual(plain.errors, []);
+  assert.deepEqual(off.errors, []);
 });
 
 test('place a label by clicking the map; it needs words', async () => {
@@ -190,7 +197,7 @@ test('annotations survive a reload and travel in a project file', async () => {
   assert.equal(saved.annotations[0].text, 'Kept across reloads');
 
   // ...and out again, into a browser that has never seen it
-  const fresh = await openApp(browser, server, { query: '?annotations=1' });
+  const fresh = await openApp(browser, server);
   await fresh.setInputFiles('#project-input', writeTemp('anno-project.json', JSON.stringify(saved)));
   await fresh.waitForSelector('.dm-anno-label');
   if (!(await fresh.locator('#anno-box').evaluate((d) => d.open))) await fresh.click('#anno-box > summary');

@@ -4,7 +4,7 @@
 // annotations make up their own layer, kept with the project and drawn on the
 // PDF report and in videos.
 //
-// Only shown when the annotations preview is switched on (see FEATURES in config.js).
+// Can be switched off with ?annotations=0 (see FEATURES in config.js).
 
 import {
   ANNO_DEFAULT_COLOR, ANNO_PALETTE, KIND_LABELS, MAX_ANNOTATIONS, MAX_RING,

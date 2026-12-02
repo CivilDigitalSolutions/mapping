@@ -61,7 +61,7 @@ export const GOATCOUNTER_CODE = 'civildigital';
 // this browser (it remembers), and ?cellsites=1 to show it again. Annotations work the same way
 // with ?annotations=1 / ?annotations=0. To change either for everyone, change the value in
 // FEATURE_DEFAULTS.
-export const FEATURE_DEFAULTS = { cellSites: true, annotations: false };
+export const FEATURE_DEFAULTS = { cellSites: true, annotations: true };
 
 function featureOn(name, param) {
   try {
