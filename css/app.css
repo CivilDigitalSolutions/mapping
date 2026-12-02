@@ -599,7 +599,7 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 .nb-dur, .nb-closest { color: var(--ink-2); }
 .nb-by { flex-basis: 100%; color: var(--ink-2); font-style: italic; }
 
-/* ---- Annotations (preview feature) ---- */
+/* ---- Annotations ---- */
 .dm-anno-label, .dm-anno-head { background: none; border: none; }
 .dm-anno-label svg, .dm-anno-head svg { display: block; }
 .dm-anno-label { cursor: pointer; }
