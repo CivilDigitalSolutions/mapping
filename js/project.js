@@ -1,6 +1,7 @@
 // Project files: everything in the app (datasets, styles and time zones) in one
 // JSON file that people can keep as a backup or open on another computer.
 
+import { cleanAnnotations } from './annotations.js';
 import { cleanCell } from './cellsites.js';
 import { isValidTimeZone } from './dates.js';
 import { SHAPE_KEYS } from './icons.js';
@@ -47,7 +48,7 @@ export function looksLikeProjectText(text) {
   return text.trimStart().startsWith('{') && text.slice(0, 400).includes(`"${PROJECT_FORMAT}"`);
 }
 
-export function buildProject(datasets, prefs) {
+export function buildProject(datasets, prefs, annotations = []) {
   return {
     format: PROJECT_FORMAT,
     version: PROJECT_VERSION,
@@ -55,6 +56,7 @@ export function buildProject(datasets, prefs) {
     app: 'Data Mapper',
     displayTimeZone: prefs.displayTz || '',
     datasets,
+    ...(annotations.length ? { annotations } : {}),
   };
 }
 
@@ -100,5 +102,11 @@ export function readProject(json, defaultStyle) {
       ...(cleanCell(d.cell) ? { cell: cleanCell(d.cell) } : {}),
     };
   });
-  return { datasets, dropped, displayTimeZone: typeof json.displayTimeZone === 'string' ? json.displayTimeZone : null };
+  return {
+    datasets,
+    dropped,
+    displayTimeZone: typeof json.displayTimeZone === 'string' ? json.displayTimeZone : null,
+    // Labels, arrows and areas someone drew themselves; checked like everything else from a file
+    annotations: cleanAnnotations(json.annotations),
+  };
 }

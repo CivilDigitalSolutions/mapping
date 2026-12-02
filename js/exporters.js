@@ -11,6 +11,7 @@ import {
   drawTiles, drawOverlays, drawLegend, drawTitleClock, drawProgress, drawAttribution, markerPng,
   drawScaleBar, drawNorthArrow, drawBranding, loadImage,
 } from './capture.js';
+import { annoBounds, shownAnnotations } from './annotations.js';
 import { cellActive, cellSectors, cellSummary, sectorsExtent } from './cellsites.js';
 import { formatDateTime, formatDuration, formatDistance, displayTimeZone } from './dates.js';
 import { distanceMetres } from './coords.js';
@@ -27,6 +28,9 @@ function boundsOf(datasets) {
     const extent = cellActive(d) ? sectorsExtent(cellSectors(d).sectors) : null;
     if (extent) { b.extend(extent[0]); b.extend(extent[1]); }
   });
+  // An annotation is no use cut off the edge of the picture
+  const anno = annoBounds(shownAnnotations());
+  if (anno) { b.extend(anno[0]); b.extend(anno[1]); }
   return b;
 }
 

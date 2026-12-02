@@ -3,6 +3,7 @@
 // markers), popups, hover labels, clicking, keyboard targets over markers,
 // zooming to data, and adding a dataset to the map.
 
+import { annoBounds, shownAnnotations } from './annotations.js';
 import { binColour, colourKey, computeColours, getScale, setScale } from './colour.js';
 import { cellActive, cellSectors, sectorsExtent } from './cellsites.js';
 import { BASEMAPS, DEFAULT_VIEW } from './config.js';
@@ -356,8 +357,25 @@ export function pointTitle(ds, i) {
   return `${ds.name}: ${[name, p.t != null ? formatDateTime(p.t) : null].filter(Boolean).join(', ')}`;
 }
 
-/** Set `pick` to a function to have the next map clicks choose a place instead (e.g. "Who was here?"). */
-export const mapClick = { pick: null };
+/**
+ * While `pick` is set, map clicks choose a place instead of opening a point.
+ * Only one part of the app picks at a time: `owner` says which, and `cancel`
+ * puts that part's own buttons back. Use startPick / stopPick rather than
+ * setting these directly.
+ */
+export const mapClick = { pick: null, owner: null, cancel: null };
+
+/** Take over map clicks. Whoever was picking before is cancelled first. */
+export function startPick(owner, pick, cancel = null) {
+  if (mapClick.owner && mapClick.owner !== owner) mapClick.cancel?.();
+  Object.assign(mapClick, { owner, pick, cancel });
+}
+
+/** Hand map clicks back. Given an owner, does nothing unless that owner is the one picking. */
+export function stopPick(owner = null) {
+  if (owner && mapClick.owner !== owner) return;
+  Object.assign(mapClick, { owner: null, pick: null, cancel: null });
+}
 
 // Clicking a marker opens its details
 map.on('click', (e) => {
@@ -483,6 +501,8 @@ export function shownBounds(ds, bounds = L.latLngBounds([])) {
 export function fitAll() {
   const bounds = L.latLngBounds([]);
   datasets.forEach((d) => { if (d.visible) shownBounds(d, bounds); });
+  const anno = annoBounds(shownAnnotations());
+  if (anno) { bounds.extend(anno[0]); bounds.extend(anno[1]); }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
   else announce('There is no visible data to zoom to.');
 }

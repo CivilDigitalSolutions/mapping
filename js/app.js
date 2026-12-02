@@ -10,6 +10,9 @@ import { CELL_SAMPLE, SAMPLES } from './samples.js';
 import * as store from './store.js';
 import './export-ui.js'; // sets up the Export dialog (PDF / video / map file)
 import './nearby-ui.js'; // "Who was here?" in the Datasets panel
+import './annotations-ui.js'; // "Annotations" in the Datasets panel (preview)
+import { loadAnnotations } from './annotations.js';
+import { showSavedAnnotations } from './annotations-ui.js';
 import { loadCellSample, loadSamples, openImport } from './import-flow.js';
 import { baseLayers, fitAll, map, renderAll, replay } from './mapview.js';
 import { panel, panelBtn, renderList, updateStorageStatus, updateStorageUsage } from './panel.js';
@@ -67,6 +70,8 @@ $('#btn-sample-csv').addEventListener('click', () => download('sample-track.csv'
     renderAll();
     fitAll();
   }
+  await loadAnnotations();
+  showSavedAnnotations();
   renderList();
   initFilterUi();
   updateStorageStatus();

@@ -171,6 +171,32 @@
           </div>
         </div>
       </details>
+      <details class="tool-box" id="anno-box" hidden>
+        <summary>
+          <span class="tool-title">Annotations <span class="badge-preview">Preview</span></span>
+          <span class="tool-status" id="anno-summary">None yet</span>
+        </summary>
+        <div class="tool-body">
+          <p class="hint">Point at something for your report: a label, an arrow or a shaded area. These are yours — you place them on the map rather than importing them — and they appear on the PDF report and in videos.</p>
+          <label class="tool-check"><input type="checkbox" id="anno-show" checked> Show annotations on the map</label>
+          <div class="tool-row" id="anno-add-row">
+            <button type="button" class="btn btn-sm" id="anno-add-label" aria-pressed="false">Add a label</button>
+            <button type="button" class="btn btn-sm" id="anno-add-arrow" aria-pressed="false">Add an arrow</button>
+            <button type="button" class="btn btn-sm" id="anno-add-area" aria-pressed="false">Add an area</button>
+          </div>
+          <p class="anno-picking" id="anno-hint" hidden></p>
+          <div class="tool-row" id="anno-pick-actions" hidden>
+            <button type="button" class="btn btn-sm btn-primary" id="anno-finish" hidden>Finish the area</button>
+            <button type="button" class="btn btn-sm" id="anno-back" hidden>Undo last point</button>
+            <button type="button" class="btn btn-sm" id="anno-cancel">Cancel</button>
+          </div>
+          <ul class="anno-list" id="anno-list"></ul>
+          <div class="tool-row" id="anno-actions" hidden>
+            <button type="button" class="btn btn-sm" id="anno-zoom">Zoom to annotations</button>
+            <button type="button" class="btn btn-sm btn-ghost-danger" id="anno-clear">Remove all</button>
+          </div>
+        </div>
+      </details>
       <div id="empty-state" class="empty-state">
         <p><strong>No data yet.</strong></p>
         <p>Upload a CSV file or paste rows of latitude and longitude, with dates and times if you have them.</p>
@@ -547,6 +573,33 @@
         <button type="button" class="btn" id="btn-sample-csv">Download sample CSV</button>
         <button type="button" class="btn" id="btn-sample-cell-csv" hidden>Download cell site sample CSV</button>
         <button type="submit" class="btn btn-primary">Got it</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ================================================================ Annotation -->
+  <dialog id="dlg-anno" class="dialog" aria-labelledby="anno-dlg-title">
+    <form method="dialog" class="dialog-inner" id="anno-form" novalidate>
+      <header class="dialog-head">
+        <h2 id="anno-dlg-title">Label</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </header>
+      <div class="dialog-body">
+        <div class="field">
+          <label for="anno-text" class="field-label">Words on the map <span class="muted" id="anno-text-opt" hidden>(optional)</span></label>
+          <input type="text" id="anno-text" maxlength="120" autocomplete="off" aria-describedby="anno-text-hint" placeholder="e.g. Gate left open">
+          <p class="field-error" id="anno-text-err" hidden>Type the words for this label.</p>
+          <p class="hint" id="anno-text-hint">Keep it short so it reads on the map.</p>
+        </div>
+        <div class="field">
+          <span class="field-label" id="anno-colour-lbl">Colour</span>
+          <div class="color-row" id="anno-colours" role="radiogroup" aria-labelledby="anno-colour-lbl"></div>
+        </div>
+      </div>
+      <footer class="dialog-foot">
+        <button type="button" class="btn btn-ghost-danger" id="anno-delete">Delete</button>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
       </footer>
     </form>
   </dialog>

@@ -6,7 +6,7 @@
 import { parseCombined } from './coords.js';
 import { displayTimeZone, formatDateTime, formatDistance, formatDuration, formatTime, wallClock } from './dates.js';
 import { markerSvg } from './icons.js';
-import { focusPoint, map, mapClick } from './mapview.js';
+import { focusPoint, map, mapClick, startPick, stopPick } from './mapview.js';
 import { visitsNear } from './nearby.js';
 import { datasets, layers, onChange } from './state.js';
 import { $, announce, closePanelOnMobile, csvCell, download, esc } from './util.js';
@@ -94,7 +94,7 @@ function update() {
 // ------------------------------------------------------------------ picking
 
 function startPicking() {
-  mapClick.pick = (ll) => { setPlace(ll.lat, ll.lng, { fly: false }); $('#nb-pick').focus(); };
+  startPick('nearby', (ll) => { setPlace(ll.lat, ll.lng, { fly: false }); $('#nb-pick').focus(); }, stopPicking);
   $('#nb-pick').setAttribute('aria-pressed', 'true');
   $('#nb-pick').textContent = 'Click the map… (Esc to cancel)';
   map.getContainer().classList.add('is-picking');
@@ -103,7 +103,7 @@ function startPicking() {
 }
 
 function stopPicking() {
-  mapClick.pick = null;
+  stopPick('nearby');
   $('#nb-pick').setAttribute('aria-pressed', 'false');
   $('#nb-pick').textContent = 'Pick on the map';
   map.getContainer().classList.remove('is-picking');
@@ -127,7 +127,7 @@ function saveCsv() {
 }
 
 function init() {
-  $('#nb-pick').addEventListener('click', () => (mapClick.pick ? stopPicking() : startPicking()));
+  $('#nb-pick').addEventListener('click', () => (mapClick.owner === 'nearby' ? stopPicking() : startPicking()));
   $('#nb-centre').addEventListener('click', () => { const c = map.getCenter(); setPlace(c.lat, c.lng, { fly: false }); });
   $('#nb-coords-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -158,7 +158,7 @@ function init() {
     closePanelOnMobile();
     focusPoint(x.ds.id, v.i);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mapClick.pick) { stopPicking(); announce('Picking cancelled'); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mapClick.owner === 'nearby') { stopPicking(); announce('Picking cancelled'); } });
   // Data, styles or the filter changed: the visits may have too
   onChange(() => { if (place) update(); });
 }

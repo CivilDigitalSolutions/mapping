@@ -1,6 +1,7 @@
 // Saving and opening project files (all datasets, styles and time zones in one file).
 
 import { trackEvent } from './analytics.js';
+import { annotations, setAnnotations } from './annotations.js';
 import { deviceTimeZone, isValidTimeZone, setDisplayTimeZone } from './dates.js';
 import { buildProject, readProject } from './project.js';
 import { fitAll, removeLayers, renderAll, replay } from './mapview.js';
@@ -11,7 +12,7 @@ import { $, announce, choiceDialog, download, toast, uid } from './util.js';
 export function saveProjectFile() {
   if (!datasets.length) { toast('There is nothing to save yet.'); return; }
   const stamp = new Date().toISOString().slice(0, 10);
-  download(`Data_Mapper_project_${stamp}.json`, JSON.stringify(buildProject(datasets, prefs)), 'application/json');
+  download(`Data_Mapper_project_${stamp}.json`, JSON.stringify(buildProject(datasets, prefs, annotations.items)), 'application/json');
   prefs.lastBackup = Date.now();
   savePrefs();
   changed();
@@ -56,6 +57,10 @@ export async function openProjectText(text, fileName = 'project file') {
     datasets.push(ds);
   }
   renderAll();
+  // Annotations belong to the project: replacing swaps them, adding keeps both lots
+  if (project.annotations.length || mode === 'replace') {
+    setAnnotations(mode === 'replace' ? project.annotations : [...annotations.items, ...project.annotations]);
+  }
   if (project.displayTimeZone !== null && mode === 'replace') {
     prefs.displayTz = isValidTimeZone(project.displayTimeZone) ? project.displayTimeZone : '';
     setDisplayTimeZone(prefs.displayTz);

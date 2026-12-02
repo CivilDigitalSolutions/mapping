@@ -58,9 +58,10 @@ export const DEFAULT_VIEW = { center: [20, 0], zoom: 2 };
 export const GOATCOUNTER_CODE = 'civildigital';
 
 // Features that can be switched on or off. Add ?cellsites=0 to the address to hide cell sites in
-// this browser (it remembers), and ?cellsites=1 to show it again. To change it for everyone,
-// change the value in FEATURE_DEFAULTS.
-export const FEATURE_DEFAULTS = { cellSites: true };
+// this browser (it remembers), and ?cellsites=1 to show it again. Annotations work the same way
+// with ?annotations=1 / ?annotations=0. To change either for everyone, change the value in
+// FEATURE_DEFAULTS.
+export const FEATURE_DEFAULTS = { cellSites: true, annotations: false };
 
 function featureOn(name, param) {
   try {
@@ -77,4 +78,6 @@ function featureOn(name, param) {
 export const FEATURES = {
   /** Cell site (mast) sectors: azimuth, beamwidth and radius drawn on the map. */
   cellSites: featureOn('cellSites', 'cellsites'),
+  /** Annotations: labels, arrows and shaded areas you place on the map yourself. */
+  annotations: featureOn('annotations', 'annotations'),
 };

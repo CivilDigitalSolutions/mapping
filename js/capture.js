@@ -196,8 +196,11 @@ function scaledSvg(html, scale) {
 export async function drawOverlays(ctx, map, cam) {
   const scale = cam.scale;
   const lines = [], polygons = [], arrows = [], markers = [], heads = [], pointLayers = [], events = [];
+  // Annotations are kept apart so they can be drawn last, on top of the data they point at
+  const annos = [];
   map.eachLayer((l) => {
-    if (l instanceof PointLayer) pointLayers.push(l);
+    if (l.dmAnno) annos.push(l);
+    else if (l instanceof PointLayer) pointLayers.push(l);
     else if (l instanceof L.Polygon) polygons.push(l); // (a Polygon is also a Polyline, so it must be checked first)
     else if (l instanceof L.Polyline) lines.push(l);
     else if (l instanceof L.Marker && l.options.icon instanceof L.DivIcon) {
@@ -307,6 +310,55 @@ export async function drawOverlays(ctx, map, cam) {
   for (const m of markers) await drawMarker(m, false);
   for (const m of events) await drawMarker(m, false);
   for (const m of heads) await drawMarker(m, true);
+
+  // An icon turned to face a direction, e.g. the head of an annotation arrow.
+  // The rotation is in the SVG's style attribute, which the canvas applies instead.
+  const drawTurnedIcon = async (m) => {
+    const p = cam.toPoint(m.getLatLng());
+    if (!inView(p)) return;
+    const io = m.options.icon.options;
+    const angle = Number((io.html.match(/rotate\(([-\d.]+)deg\)/) || [])[1] || 0);
+    const img = await svgImage(scaledSvg(io.html, scale));
+    if (!img) return;
+    const [w, h] = io.iconSize;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate((angle * Math.PI) / 180);
+    ctx.drawImage(img, (-w / 2) * scale, (-h / 2) * scale, w * scale, h * scale);
+    ctx.restore();
+  };
+
+  // Annotations go on top of the data they point at. Shapes first, then the
+  // arrowheads and words, which is the order the on-screen map draws them in.
+  const bySeq = (a, b) => a.dmAnno.seq - b.dmAnno.seq;
+  for (const l of annos.filter((x) => x.dmAnno.kind === 'area' || x.dmAnno.kind === 'shaft').sort(bySeq)) {
+    const o = l.dmStyle || l.options;
+    const area = l.dmAnno.kind === 'area';
+    const pts = (area ? l.getLatLngs().flat(1) : l.getLatLngs().flat(Infinity)).map((ll) => cam.toPoint(ll));
+    if (pts.length < (area ? 3 : 2)) continue;
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    if (Math.max(...xs) < 0 || Math.min(...xs) > cam.W * scale || Math.max(...ys) < 0 || Math.min(...ys) > cam.H * scale) continue; // wholly off the picture
+    ctx.save();
+    ctx.beginPath();
+    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+    if (area) {
+      ctx.closePath();
+      ctx.globalAlpha = o.fillOpacity ?? 0.18;
+      ctx.fillStyle = o.fillColor || o.color;
+      ctx.fill();
+    }
+    ctx.globalAlpha = o.opacity ?? 1;
+    ctx.strokeStyle = o.color;
+    ctx.lineWidth = (o.weight ?? 2) * scale;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (const m of annos.filter((x) => x.dmAnno.kind === 'head' || x.dmAnno.kind === 'label').sort(bySeq)) {
+    if (m.dmAnno.kind === 'head') await drawTurnedIcon(m);
+    else await drawMarker(m, false);
+  }
 }
 
 // ------------------------------------------------------------------ captions

@@ -139,7 +139,6 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 .dataset-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
 .ds-card {
   border: 1px solid var(--line);
-  border-left: 5px solid var(--ds-color);
   border-radius: var(--radius);
   padding: .75rem;
   background: var(--surface);
@@ -377,7 +376,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
 }
 @media (forced-colors: active) {
   .switch-track, .color-dot { forced-color-adjust: none; }
-  .ds-card { border-left-width: 1px; }
 }
 
 /* ------------------------------------------------------------------ replay bar */
@@ -583,7 +581,7 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 
 /* "Who was here?" */
 .is-picking, .is-picking .leaflet-interactive { cursor: crosshair !important; }
-.is-picking .leaflet-dmFocus-pane, .is-picking .leaflet-dmEvents-pane { pointer-events: none; }
+.is-picking .leaflet-dmFocus-pane, .is-picking .leaflet-dmEvents-pane, .is-picking .leaflet-dmAnno-pane { pointer-events: none; }
 .nb-centre span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #6d28d9; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); cursor: grab; }
 #nb-coords-form input { flex: 1; min-width: 10rem; }
 .nb-results { font-size: .85rem; }
@@ -600,6 +598,21 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 .nb-when { font-variant-numeric: tabular-nums; }
 .nb-dur, .nb-closest { color: var(--ink-2); }
 .nb-by { flex-basis: 100%; color: var(--ink-2); font-style: italic; }
+
+/* ---- Annotations (preview feature) ---- */
+.dm-anno-label, .dm-anno-head { background: none; border: none; }
+.dm-anno-label svg, .dm-anno-head svg { display: block; }
+.dm-anno-label { cursor: pointer; }
+.dm-anno-label:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.dm-anno-area, .dm-anno-shaft { cursor: pointer; transition: stroke-width .1s, fill-opacity .1s; }
+.anno-picking { margin: .45rem 0 .3rem; padding: .4rem .55rem; border-radius: 6px; background: var(--brand-soft); font-size: .86rem; }
+.anno-list { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.anno-list:empty { display: none; }
+.anno-item { display: grid; grid-template-columns: auto 1fr auto auto; gap: .45rem; align-items: center; }
+.anno-swatch { width: 14px; height: 14px; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); }
+.anno-text { min-width: 0; display: flex; flex-direction: column; }
+.anno-kind { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+.anno-words { font-size: .88rem; overflow-wrap: anywhere; }
 
 /* ---- Cell sites (preview feature) ---- */
 .badge-preview { display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: .05rem .4rem; border-radius: 999px; background: var(--warn-bg); color: var(--warn); vertical-align: middle; }
