@@ -48,6 +48,19 @@ It never appears on a map by itself: each dataset has to be opted in, by ticking
   - *Interactive map file:* the sector outlines are saved inside the file. The viewer lists the sector count, shows/hides them with their dataset, and clicking one opens that antenna's details.
   - Only datasets switched on as cell sites are included, and nothing is added when the preview is off.
 
+## Annotations
+
+Labels, arrows and shaded areas you place yourself, for pointing at something in a report. They aren't imported from a file: they make up their own layer, built by clicking the map, and they belong to the project rather than to any one dataset.
+
+- **Switch:** it is a preview, off for everyone (`FEATURE_DEFAULTS.annotations` in `js/config.js`). Open the app with `?annotations=1` on the end of the address to switch it on in your browser (it remembers), or `?annotations=0` to hide it again. Set the default to `true` to turn it on for everyone.
+- **Placing one:** the **Annotations** box in the Datasets panel has *Add a label*, *Add an arrow* and *Add an area*. A label takes one click, an arrow takes two (where it starts, then where it points), and an area takes a click per corner followed by *Finish the area*. *Undo last point* takes back a corner and Escape cancels the lot. While you are placing one, clicking the map doesn't open points or pick a place for "Who was here?", and vice versa — only one of them takes the clicks at a time.
+- **Words and colour:** after placing, a window asks for the words and a colour. A label is nothing but its words, so it must have some; an arrow or an area can have none. Six colours are offered, all readable on street, topographic and satellite backgrounds, plus any custom colour.
+- **Changing one:** click it on the map, or press *Edit* in the list, to change its words and colour or delete it. Deleting can be undone, and so can *Remove all*.
+- **Showing and hiding:** one tick box hides the whole layer without throwing anything away.
+- **Exports:** annotations are drawn on the **PDF report** and in **videos**, on top of the data they point at, and the map is framed wide enough to fit them in. They are **not** yet in the interactive map file, and they have no row in the legend.
+- **Kept with your work:** they are saved in this browser and written into project files, so they travel with the data. Everything read back from a file is checked first, like the rest of a project.
+- **Limits:** up to 500 annotations, 120 characters of words each, and 200 corners per area.
+
 ## Running it
 
 It's a static site with no build step. Any web server works.
@@ -101,7 +114,7 @@ npm run test:e2e     # browser tests: the whole app in headless Chromium (about 
 npm run test:all     # both
 ```
 
-The browser tests (`tests/e2e/`) cover importing every file type, splitting files, time zones, filters, stops and GPS jumps, branding (logo upload), the map, popups and keyboard access, styles, colour by value and shared scales, the points table (search, sort, edit, delete), "Who was here?", the interactive map file (opened on its own, desktop and phone), hostile input (script injection in CSVs and project files, spreadsheet formulas, the security policy), Undo, replay, PDF and video exports (fast and real-time), project files and storage warnings, accessibility checks (axe-core) in light and dark mode, and speed with 25,000 points. They start their own web server and use stand-in map tiles, so they never touch the internet.
+The browser tests (`tests/e2e/`) cover importing every file type, splitting files, time zones, filters, stops and GPS jumps, branding (logo upload), the map, popups and keyboard access, styles, colour by value and shared scales, the points table (search, sort, edit, delete), "Who was here?", annotations (placing, editing, saving and on the PDF), the interactive map file (opened on its own, desktop and phone), hostile input (script injection in CSVs and project files, spreadsheet formulas, the security policy), Undo, replay, PDF and video exports (fast and real-time), project files and storage warnings, accessibility checks (axe-core) in light and dark mode, and speed with 25,000 points. They start their own web server and use stand-in map tiles, so they never touch the internet.
 
 GitHub runs all of these on every push and pull request. The site is only deployed when they all pass.
 
@@ -135,6 +148,9 @@ js/colour.js          Colour by value (speed, time, columns) and colour scale
 js/filters.js         Filter logic: date range, time of day, column / speed rules
 js/filter-ui.js       The Filter and "Stops and problems" boxes in the panel
 js/analysis.js        Finding stops, gaps in the recording and GPS jumps
+js/annotations.js     Labels, arrows and areas you place yourself: the data and the checks on it
+js/annotationlayer.js Drawing those as map shapes (the exports draw the same layers)
+js/annotations-ui.js  The Annotations box: placing by clicking the map, editing, the list
 js/branding-ui.js     "Your branding": logo upload, trimming, size sliders and previews, organisation name
 js/scalebar.js        Scale bar maths for exported maps
 js/capture.js         Draws the map onto a canvas for exports

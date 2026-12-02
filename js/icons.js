@@ -180,3 +180,34 @@ export function textLabel(text) {
   const w = textWidth(text), h = 14;
   return { svg: `${svgOpen(w, h)}${haloText(2, 11, text, 'start')}</svg>`, w, h };
 }
+
+// ------------------------------------------------------------------ annotations
+
+/**
+ * A label you placed yourself: a dot on the exact spot with the words beside it.
+ * Returns { svg, w, h, anchor: [x, y] }, with the anchor on the dot.
+ */
+export function annoLabelIcon(text, color = '#b42318') {
+  if (!/^#[0-9a-f]{3,8}$/i.test(String(color))) color = '#b42318';
+  const str = String(text ?? '');
+  const r = 5, cx = 8, cy = 10, gap = 7;
+  const w = cx + r + gap + textWidth(str), h = 20;
+  const svg = `${svgOpen(w, h)}` +
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="#fff" stroke-width="2"/>` +
+    `${str ? haloText(cx + r + gap, cy + 4, str, 'start') : ''}</svg>`;
+  return { svg, w, h, anchor: [cx, cy] };
+}
+
+/**
+ * The head of an arrow you placed yourself, turned to point along it.
+ * `angleDeg` is the direction on screen, clockwise from straight up. The tip sits
+ * at the middle of the picture, so the icon's centre goes on the arrow's end.
+ */
+export function annoArrowHead(color = '#b42318', angleDeg = 0, size = 22) {
+  if (!/^#[0-9a-f]{3,8}$/i.test(String(color))) color = '#b42318';
+  angleDeg = Number(angleDeg) || 0;
+  size = Number.isFinite(Number(size)) ? Number(size) : 22;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false" style="transform:rotate(${angleDeg.toFixed(1)}deg)">` +
+    `<path d="M12 10.5 L19 23 L12 20 L5 23 Z" fill="${color}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  return { svg, w: size, h: size, anchor: [size / 2, size / 2] };
+}
