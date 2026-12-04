@@ -36,6 +36,10 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
         <span class="hide-sm">Fit all</span>
       </button>
+      <button type="button" class="btn" id="btn-lasso" aria-label="Lasso" aria-pressed="false" aria-controls="lasso-bar" title="Lasso: draw round points to select them, then split them into a new dataset">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><ellipse cx="12" cy="10" rx="8" ry="5.5" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5" fill="none"/><path d="M7 14.5c-1 2-.5 4 1.5 4.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        <span class="hide-sm">Lasso</span>
+      </button>
       <button type="button" class="btn" id="btn-export" aria-label="Export" disabled title="Save a PDF report or a video of the replay">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M12 4v11M7 10l5 5 5-5M5 19h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="hide-sm">Export</span>
@@ -219,6 +223,22 @@
     </aside>
 
     <div id="map" class="map" role="region" aria-label="Map. Use arrow keys to pan and plus or minus to zoom. Press Tab to move between markers."></div>
+
+    <section id="lasso-bar" class="lasso-bar" aria-label="Lasso selection" hidden>
+      <p id="lasso-draw-hint" class="lasso-hint">Draw round the points you want to split off into a new dataset. Map dragging is paused while the lasso is on; the zoom buttons still work. (You can also tick points in a dataset's Table.)</p>
+      <div id="lasso-result" class="lasso-result" hidden>
+        <p id="lasso-count" class="lasso-count"></p>
+        <div class="field" id="lasso-ds-field" hidden>
+          <label for="lasso-ds" class="field-label">Split the points from</label>
+          <select id="lasso-ds"></select>
+        </div>
+        <div class="lasso-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="lasso-split" disabled>Split to new dataset</button>
+          <button type="button" class="btn btn-sm" id="lasso-clear">Draw again</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm lasso-cancel" id="lasso-cancel">Stop lasso</button>
+    </section>
 
     <section id="replay-bar" class="replay-bar" aria-label="Route replay" hidden>
       <div class="rp-controls">
@@ -455,6 +475,7 @@
             <div class="table-actions">
               <button type="button" class="btn btn-sm" id="tbl-select-all">Select all matching</button>
               <button type="button" class="btn btn-sm" id="tbl-select-none" disabled>Clear selection</button>
+              <button type="button" class="btn btn-sm" id="tbl-split" disabled title="Move the selected points into a new dataset you can style separately">Split to new dataset</button>
               <button type="button" class="btn btn-sm btn-ghost-danger" id="tbl-delete" disabled>Delete selected</button>
             </div>
           </div>
@@ -516,6 +537,29 @@
         <span class="spacer"></span>
         <button type="button" class="btn" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary" id="pt-save" value="save">Save changes</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ================================================================ Split to new dataset -->
+  <dialog id="dlg-split" class="dialog" aria-labelledby="split-title" aria-describedby="split-summary">
+    <form method="dialog" class="dialog-inner" id="split-form" novalidate>
+      <header class="dialog-head">
+        <h2 id="split-title">Split to new dataset</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </header>
+      <div class="dialog-body">
+        <p id="split-summary"></p>
+        <div class="field">
+          <label for="split-name" class="field-label">Name of the new dataset</label>
+          <input type="text" id="split-name" autocomplete="off" maxlength="200">
+        </div>
+        <p class="hint">The new dataset gets its own colour and marker shape. You can change them afterwards with its Style button.</p>
+      </div>
+      <footer class="dialog-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="split-go">Split</button>
       </footer>
     </form>
   </dialog>

@@ -8,6 +8,7 @@ import { focusPoint, map, renderDataset, replay } from './mapview.js';
 import { SPEED_UNITS } from './analysis.js';
 import { formatCoord, parseLat, parseLon } from './coords.js';
 import { changed, layers, prefs, save } from './state.js';
+import { confirmSplit } from './split-ui.js';
 import { $, $$, announce, closePanelOnMobile, csvCell, download, esc, safeFilename, toast } from './util.js';
 
 /** Indexes of the points shown on the map (all of them when no filter is on), in route order. */
@@ -133,6 +134,8 @@ function renderTable({ keepFocus = null } = {}) {
   $('#tbl-select-all').textContent = tbl.query ? `Select all ${pts.length.toLocaleString()} matching` : `Select all ${pts.length.toLocaleString()}`;
   $('#tbl-select-all').disabled = !pts.length || pts.every((p) => tbl.selected.has(p));
   $('#tbl-select-none').disabled = !nSel;
+  $('#tbl-split').disabled = !nSel;
+  $('#tbl-split').textContent = nSel ? `Split ${nSel.toLocaleString()} to new dataset` : 'Split to new dataset';
   $('#tbl-delete').disabled = !nSel;
   $('#tbl-delete').textContent = nSel ? `Delete ${nSel.toLocaleString()} selected` : 'Delete selected';
   $('#tbl-pager').hidden = pages < 2;
@@ -284,6 +287,13 @@ function initTable() {
     renderTable({ keepFocus: '#tbl-search' });
   });
   $('#tbl-delete').addEventListener('click', () => deletePoints(new Set(tbl.selected), 'point'));
+  // Move the ticked points into a dataset of their own, which can then be styled separately
+  // (asks for the new dataset's name first; Cancel goes back to the table)
+  $('#tbl-split').addEventListener('click', () => {
+    confirmSplit(tbl.ds, new Set(tbl.selected), {
+      before: () => { tbl.undo = null; $('#dlg-table').close(); }, // the split has its own Undo
+    });
+  });
   $('#tbl-delete-hidden').addEventListener('click', async () => {
     const ds = tbl.ds;
     const shown = new Set(shownIndexes(ds).map((i) => ds.points[i]));

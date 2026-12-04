@@ -406,6 +406,10 @@ map.on('mousemove', (e) => {
 
 map.on('mouseout zoomstart', () => { if (map.hasLayer(hoverTip)) map.closeTooltip(hoverTip); });
 
+// Clicking the map focuses it; only show its focus ring when it's reached with the keyboard
+map.getContainer().addEventListener('pointerdown', () => map.getContainer().classList.add('is-clicked'), true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Tab') map.getContainer().classList.remove('is-clicked'); }, true);
+
 // Keyboard and screen-reader access: when few enough markers are in view, put an
 // invisible, focusable button over each one so Tab moves between markers.
 export const FOCUS_LIMIT = 150;

@@ -68,6 +68,11 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .leaflet-container :focus-visible { outline: 3px solid var(--focus) !important; outline-offset: 2px; }
+/* The map's own keyboard focus ring goes inside its edge, so it frames the whole map
+   (outside, only its left edge showed, as a thin bar next to the panel). It isn't shown
+   when the map was focused by clicking it. */
+#map:focus-visible { outline-offset: -3px; }
+#map.is-clicked:focus-visible { outline: none; }
 
 .skip-link {
   position: absolute; left: 8px; top: -60px; z-index: 3000;
@@ -619,3 +624,30 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 .cell-on { font-weight: 600; margin-bottom: .6rem; }
 .cell-fields { margin-top: .25rem; }
 .dm-sector { transition: fill-opacity .1s; cursor: pointer; }
+
+/* ------------------------------------------------------------------ lasso */
+#btn-lasso[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.lasso-bar {
+  position: absolute; z-index: 1000;
+  left: calc(var(--panel-w) + 16px); right: 16px; bottom: 28px;
+  max-width: 560px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
+  background: var(--surface); color: var(--ink);
+  border: 2px solid #e6007e; border-radius: 12px; box-shadow: var(--shadow);
+  padding: .55rem .8rem;
+}
+.lasso-hint, .lasso-count { margin: 0; flex: 1 1 260px; }
+.lasso-count { font-weight: 600; }
+.lasso-result { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; flex: 1 1 100%; }
+.lasso-result[hidden], .lasso-hint[hidden] { display: none; }
+.lasso-result .field { margin: 0; }
+.lasso-result select { max-width: 100%; }
+.lasso-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.lasso-cancel { margin-left: auto; }
+.leaflet-container.is-lassoing { cursor: crosshair; touch-action: none; }
+.leaflet-container.is-lassoing.is-over-point { cursor: crosshair; }
+.lasso-line { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1000; pointer-events: none; overflow: visible; }
+.lasso-line polyline { fill: rgba(230, 0, 126, .15); stroke: #e6007e; stroke-width: 3; stroke-dasharray: 8 6; stroke-linejoin: round; stroke-linecap: round; paint-order: stroke; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
+@media (max-width: 760px) {
+  .lasso-bar { left: 8px; right: 8px; bottom: 22px; }
+}
