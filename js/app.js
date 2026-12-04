@@ -88,4 +88,31 @@ initAnalytics();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  watchForUpdates();
+}
+
+/**
+ * When a new version of the app takes over, this page is still running the old scripts
+ * next to the new page, which can leave buttons that do nothing. So reload to match.
+ * If someone is part-way through something (a window is open, the lasso is on, or a
+ * replay is playing) don't pull the page from under them: offer a Reload button once
+ * they've finished with it.
+ * Work is saved as it's made, so a reload loses nothing.
+ */
+function watchForUpdates() {
+  const hadController = !!navigator.serviceWorker.controller; // false on the very first visit
+  let handled = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || handled) return;
+    handled = true;
+    const busy = document.querySelector('dialog[open]') || $('#btn-lasso').getAttribute('aria-pressed') === 'true' || replay.active;
+    if (!busy) { location.reload(); return; }
+    // An open window blocks clicks on the rest of the page, so wait until it's closed (and
+    // no other message, such as an Undo, is showing) before offering the Reload button
+    const wait = setInterval(() => {
+      if (document.querySelector('dialog[open]') || !$('#toast').hidden) return;
+      clearInterval(wait);
+      toast('A new version of Data Mapper is ready.', 'info', { duration: 0, action: { label: 'Reload', onClick: () => location.reload() } });
+    }, 1000);
+  });
 }
