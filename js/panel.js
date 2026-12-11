@@ -10,7 +10,7 @@ import * as store from './store.js';
 import { fitDataset, map, redrawShared, removeLayers, renderDataset, replay, scheduleFocusTargets } from './mapview.js';
 import { openProjectText, saveProjectFile } from './project-ui.js';
 import { openSettings } from './settings.js';
-import { datasets, layers, prefs, save, saveFailed, savePrefs, timeRange } from './state.js';
+import { datasets, hooks, layers, prefs, save, saveFailed, savePrefs, timeRange } from './state.js';
 import { exportCSV, exportGeoJSON, openEvents, openTable } from './table.js';
 import { $, announce, closePanelOnMobile, esc, formatBytes, timeAgo, toast } from './util.js';
 
@@ -82,6 +82,7 @@ export function renderList() {
         if (replay.active) replay.refresh();
         else if (g) ds.visible ? g.addTo(map) : map.removeLayer(g);
         announce(`${ds.name} ${ds.visible ? 'shown' : 'hidden'}`);
+        hooks.visibility();
         save();
       }
     });

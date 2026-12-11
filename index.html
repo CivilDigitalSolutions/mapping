@@ -32,6 +32,10 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
         <span class="hide-sm">Replay</span>
       </button>
+      <button type="button" class="btn" id="btn-timebar" aria-label="Time window" aria-pressed="false" aria-controls="timebar" disabled title="Time window: show one stretch of time at a time, and scroll through it with the bar on the right">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><rect x="8" y="3" width="8" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 9.5h8M8 14.5h8" stroke="currentColor" stroke-width="2"/><path d="M3 7v10M21 7v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="hide-sm">Time window</span>
+      </button>
       <button type="button" class="btn" id="btn-fit" aria-label="Fit all" title="Zoom the map to show all visible data">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
         <span class="hide-sm">Fit all</span>
@@ -48,7 +52,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
         <span class="hide-sm">Help</span>
       </button>
-      <button type="button" class="btn panel-toggle" id="btn-panel" aria-controls="panel" aria-expanded="false">
+      <button type="button" class="btn panel-toggle" id="btn-panel" aria-label="Datasets" aria-controls="panel" aria-expanded="false">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>Datasets</span>
       </button>
@@ -228,6 +232,21 @@
     </aside>
 
     <div id="map" class="map" role="region" aria-label="Map. Use arrow keys to pan and plus or minus to zoom. Press Tab to move between markers."></div>
+
+    <section id="timebar" class="timebar" aria-label="Time window" hidden>
+      <div class="tb-head">
+        <button type="button" class="tb-btn" id="tb-plus" aria-label="Make the time window bigger" title="Make the time window bigger">+</button>
+        <output id="tb-span" class="tb-span" aria-label="Time window size"></output>
+        <button type="button" class="tb-btn" id="tb-minus" aria-label="Make the time window smaller" title="Make the time window smaller">−</button>
+      </div>
+      <output id="tb-from" class="tb-end"></output>
+      <div id="tb-track" class="tb-track" title="Scroll here to move through time. Drag the band, or click to jump.">
+        <div id="tb-ticks" class="tb-ticks" aria-hidden="true"></div>
+        <div id="tb-window" class="tb-window" role="slider" tabindex="0" aria-label="Time window. Arrow keys move it, Page Up and Page Down move a whole window, plus and minus change its size." aria-orientation="vertical"></div>
+      </div>
+      <output id="tb-to" class="tb-end"></output>
+      <button type="button" class="tb-close" id="tb-close" aria-label="Turn off the time window and show all times" title="Turn off the time window">✕</button>
+    </section>
 
     <section id="lasso-bar" class="lasso-bar" aria-label="Lasso selection" hidden>
       <p id="lasso-draw-hint" class="lasso-hint">Draw round the points you want to split off into a new dataset. Map dragging is paused while the lasso is on; the zoom buttons still work. (You can also tick points in a dataset's Table.)</p>
@@ -590,6 +609,7 @@
           <li><strong>Filter:</strong> open <em>Filter</em> in the Datasets panel to show only a date and time range, certain hours of each day, or points matching a rule such as "Vehicle is VAN-02" or "Speed is at least 30". Everything follows the filter, including replay and exports. Press <em>Clear filter</em> to see everything again.</li>
           <li><strong>Stops and problems:</strong> a pause sign marks each stop (with how long it lasted), a short "//" break across the line marks a gap in the recording, and a small red triangle marks a possible GPS jump. Select one for details. They're also listed on each dataset's card (<em>List them</em>). Change what counts under <em>Stops and problems</em> in the Datasets panel. To remove a bad GPS reading, open its triangle and choose <em>Remove this point</em>.</li>
           <li><strong>Follow the path:</strong> when points have dates and times, they're joined in time order with a line. Arrows show the direction of travel. You can turn this off in the dataset's settings.</li>
+          <li><strong>Time window:</strong> press <em>Time window</em> to show one hour at a time. A bar appears on the right of the map with the times of your data down it, earliest at the top. Scroll the mouse wheel over the bar to move through time (down is later), drag the highlighted band, or click the bar to jump. The <em>+</em> and <em>−</em> buttons make the window bigger or smaller, from 5 minutes up to the whole span. It works with the filter, and everything follows it, including tables and exports. It's set aside while a replay plays.</li>
           <li><strong>Replay:</strong> press <em>Replay</em> to play the routes back over time. Drag the slider to any moment, use the step buttons to jump from point to point, and choose the speed and how much of the trail stays visible.</li>
           <li><strong>Export:</strong> press <em>Export</em> to save a PDF report for a client (map, legend, summary and point tables), or a video of the replay for presentations. Videos can keep the map still or follow the route as it moves. The <em>Save video</em> button in the replay bar does the same. Under <em>Your branding</em>, add your organisation's logo and name to put them on every report and video. Empty space around the logo is trimmed for you; use the size sliders to make it bigger or smaller, and the previews show how it will look.</li>
           <li><strong>Inspect:</strong> select any marker to see its date, time, distance and time since the previous point, and its other columns.</li>

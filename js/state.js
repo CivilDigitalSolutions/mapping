@@ -6,12 +6,14 @@ import { PALETTE } from './icons.js';
 import * as store from './store.js';
 import { EMPTY_FILTER } from './filters.js';
 import { DEFAULT_ANALYSIS } from './analysis.js';
+import { DEFAULT_WINDOW, cleanWindow } from './timewindow.js';
 
 /** @type {Array<Dataset>} */
 export const datasets = [];
 
 // dataset id -> { group, points: PointLayer, order, untimed, mask, analysis, eventMarkers }
-// `order` / `untimed` only include points that pass the filter; `mask` marks them (null = all).
+// `order` / `untimed` only include points that pass the filter and the time window; `mask` marks
+// them (null = all). `filterRange` is the time span of the points that pass the filter alone.
 export const layers = new Map();
 
 /** Road speeds are usually given in mph in the UK and US. */
@@ -21,6 +23,7 @@ export const prefs = {
   basemap: 'osm', displayTz: '', lastImportTz: '', lastBackup: 0, lastChange: 0,
   sharedScale: true, // datasets coloured the same way share one colour scale
   filter: { ...EMPTY_FILTER },
+  timeWindow: { ...DEFAULT_WINDOW }, // the time bar on the right of the map (see timewindow.js)
   analysis: { ...DEFAULT_ANALYSIS, speedUnit: DEFAULT_SPEED_UNIT, jumpSpeed: DEFAULT_SPEED_UNIT === 'mph' ? 150 : 240 },
   branding: { logo: '', logoW: 0, logoH: 0, name: '', extras: true, pdfSize: 1, videoSize: 1, panel: true, trimmed: false },
 };
@@ -31,6 +34,7 @@ export const DEFAULT_BRANDING = { logo: '', logoW: 0, logoH: 0, name: '', extras
 /** Fill in any settings added since the preferences were saved. */
 export function completePrefs() {
   prefs.filter = { ...EMPTY_FILTER, ...(prefs.filter || {}) };
+  prefs.timeWindow = cleanWindow(prefs.timeWindow);
   prefs.analysis = { ...DEFAULT_ANALYSIS, speedUnit: DEFAULT_SPEED_UNIT, ...(prefs.analysis || {}) };
   prefs.branding = { ...DEFAULT_BRANDING, ...(prefs.branding || {}) };
   if (typeof prefs.sharedScale !== 'boolean') prefs.sharedScale = true;
@@ -110,6 +114,7 @@ export function timeRange(ds) {
 export const hooks = {
   saved: () => {},       // after each save (storage figures may have changed)
   saveFailed: () => {},  // the browser refused to save
+  visibility: () => {},  // a dataset was shown or hidden on the map
 };
 
 const changeListeners = [];

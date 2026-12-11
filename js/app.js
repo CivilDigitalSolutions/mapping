@@ -20,6 +20,7 @@ import { saveProjectFile } from './project-ui.js';
 import { completePrefs, datasets, defaultStyle, hooks, onChange, prefs } from './state.js';
 import { cleanStyle } from './project.js';
 import { initFilterUi } from './filter-ui.js';
+import { initTimeBar } from './timebar.js';
 import { fillZoneSelect } from './style-controls.js';
 import { $, $$, download, toast } from './util.js';
 
@@ -74,6 +75,7 @@ $('#btn-sample-csv').addEventListener('click', () => download('sample-track.csv'
   showSavedAnnotations();
   renderList();
   initFilterUi();
+  initTimeBar();
   updateStorageStatus();
   updateStorageUsage();
   setInterval(() => { updateStorageStatus(); updateStorageUsage(); }, 60000); // keep "x minutes ago" and usage current

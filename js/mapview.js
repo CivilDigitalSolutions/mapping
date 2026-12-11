@@ -16,6 +16,7 @@ import { createReplay } from './replay.js';
 import * as store from './store.js';
 import { changed, datasets, hooks, layers, prefs, save, savePrefs, sequenceOf } from './state.js';
 import { filterMask } from './filters.js';
+import { combineMasks, maskedTimeRange, unionRange, windowBounds, windowMask } from './timewindow.js';
 import { analyse, SPEED_UNITS } from './analysis.js';
 import { $, announce, esc, toast } from './util.js';
 
@@ -49,7 +50,18 @@ map.createPane('dmFocus').style.zIndex = 640;       // invisible keyboard target
 
 map.getPane('dmPoints').style.pointerEvents = 'none';
 
-export const replay = createReplay({ map, getDatasets: () => datasets, layers, announce });
+// The time window is set aside while replaying, so the replay plays everything the filter shows
+const replayListeners = [];
+/** Run `fn` whenever replay opens or closes. */
+export function onReplayToggle(fn) { replayListeners.push(fn); }
+
+export const replay = createReplay({
+  map, getDatasets: () => datasets, layers, announce,
+  onActiveChange() {
+    if (prefs.timeWindow.on) { renderAll(); changed(); }
+    replayListeners.forEach((fn) => fn());
+  },
+});
 
 // Lines coloured by value are drawn on canvas: there can be thousands of short runs
 export const colourLineRenderer = L.canvas({ padding: 0.2, pane: 'tracks' });
@@ -77,15 +89,19 @@ export function redrawShared(except = null) {
 
 /** Draw every dataset once. */
 export function renderAll() {
-  datasets.forEach(drawDataset);
+  const win = activeWindow(true);
+  drawnWindow = win ? `${win.from}-${win.to}` : '';
+  datasets.forEach((ds) => drawDataset(ds, win));
 }
 
-function drawDataset(ds) {
+function drawDataset(ds, win = activeWindow()) {
   removeLayers(ds.id);
   const group = L.featureGroup();
-  // The filter decides which points take part: they're the only ones drawn,
-  // joined, numbered, stepped through, replayed and analysed.
-  const mask = filterMask(ds, prefs.filter, { zone: displayTimeZone(), speedUnit: prefs.analysis.speedUnit });
+  // The filter and the time window decide which points take part: they're the only
+  // ones drawn, joined, numbered, stepped through, replayed and analysed.
+  const fmask = currentFilterMask(ds);
+  const filterRange = maskedTimeRange(ds, fmask);
+  const mask = combineMasks(fmask, windowMask(ds, win));
   const seq = sequenceOf(ds);
   const order = mask ? seq.order.filter((i) => mask[i]) : seq.order;
   const untimed = mask ? seq.untimed.filter((i) => mask[i]) : seq.untimed;
@@ -146,8 +162,31 @@ function drawDataset(ds) {
 
   const cell = cellActive(ds) ? addSectors(ds, group, mask, (i) => openPointPopup(ds, i)) : null;
 
-  layers.set(ds.id, { group, points, order, untimed, mask, analysis, eventMarkers, cell });
+  layers.set(ds.id, { group, points, order, untimed, mask, filterRange, analysis, eventMarkers, cell });
   if (ds.visible && !replay.active) group.addTo(map);
+}
+
+let drawnWindow = '';
+/** The time window every dataset was last drawn with, as "from-to" ('' = none). */
+export function drawnWindowKey() { return drawnWindow; }
+
+/** The span of time the time bar covers: the visible data that passes the filter. */
+export function timeBarRange() {
+  return unionRange(datasets.filter((d) => d.visible).map((d) => layers.get(d.id)?.filterRange));
+}
+
+/** The time window's { from, to } while it's limiting the map, else null. */
+export function activeWindow(fresh = false) {
+  if (!prefs.timeWindow.on || replay.active) return null;
+  // Work the range out from the data when the layers may be out of date (the filter has
+  // changed, or a dataset has no layer yet), else use what the last drawing found
+  const range = !fresh && datasets.every((d) => layers.has(d.id)) ? timeBarRange()
+    : unionRange(datasets.filter((d) => d.visible).map((d) => maskedTimeRange(d, currentFilterMask(d))));
+  return windowBounds(prefs.timeWindow, range);
+}
+
+function currentFilterMask(ds) {
+  return filterMask(ds, prefs.filter, { zone: displayTimeZone(), speedUnit: prefs.analysis.speedUnit });
 }
 
 /** Redraw every dataset (after the filter or the stop / jump settings change). */
