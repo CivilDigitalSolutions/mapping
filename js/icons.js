@@ -211,3 +211,17 @@ export function annoArrowHead(color = '#b42318', angleDeg = 0, size = 22) {
     `<path d="M12 10.5 L19 23 L12 20 L5 23 Z" fill="${color}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   return { svg, w: size, h: size, anchor: [size / 2, size / 2] };
 }
+
+/**
+ * The measurements written beside a shape: one or two lines of outlined text.
+ * `place` is 'below' (centred under a point, e.g. the middle of a circle) or
+ * 'beside' (to the right of a point, e.g. the end of a line).
+ * Returns { svg, w, h, anchor: [x, y] }; the anchor goes on the point.
+ */
+export function annoTagIcon(lines, place = 'below') {
+  const rows = (Array.isArray(lines) ? lines : [lines]).map((s) => String(s ?? '')).filter(Boolean).slice(0, 3);
+  const w = Math.max(...rows.map(textWidth), 10), h = rows.length * 14 + 3;
+  const x = place === 'beside' ? 2 : w / 2;
+  const svg = `${svgOpen(w, h)}${rows.map((s, i) => haloText(x, 12 + i * 14, s, place === 'beside' ? 'start' : 'middle')).join('')}</svg>`;
+  return { svg, w, h, anchor: place === 'beside' ? [-9, h / 2] : [w / 2, -9] };
+}

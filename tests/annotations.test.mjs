@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ANNO_DEFAULT_COLOR, MAX_ANNOTATIONS, MAX_RING, MAX_TEXT,
-  annoBounds, annoSummary, cleanAnnotation, cleanAnnotations,
+  annoBounds, annoMeasure, annoMeasureText, annoSummary, cleanAnnotation, cleanAnnotations,
 } from '../js/annotations.js';
+import { MAX_CIRCLE_RADIUS } from '../js/measure.js';
 import { readProject } from '../js/project.js';
 
 const label = (over = {}) => ({ kind: 'label', at: { lat: 51.5, lon: -0.1 }, text: 'Gate', ...over });
@@ -108,4 +109,76 @@ test('a project file with no annotations gives an empty list, not undefined', ()
     datasets: [{ name: 'X', points: [{ lat: 1, lon: 1 }] }],
   }, () => ({ shape: 'circle', color: '#0072B2', size: 26, showLine: false, lineOrder: 'file', lineStyle: 'solid', showArrows: true, numbered: false, colourBy: 'none', speedUnit: 'mph' }));
   assert.deepEqual(annotations, []);
+});
+
+const circle = (over = {}) => ({ kind: 'circle', at: { lat: 51.5, lon: -0.1 }, radius: 1200, ...over });
+const line = (over = {}) => ({ kind: 'line', points: [{ lat: 51, lon: 0 }, { lat: 51.01, lon: 0 }, { lat: 51.01, lon: 0.01 }], ...over });
+
+test('annotations: a circle needs a real centre and a size', () => {
+  const c = cleanAnnotation(circle({ measure: true }));
+  assert.deepEqual(c.at, { lat: 51.5, lon: -0.1 });
+  assert.equal(c.radius, 1200);
+  assert.equal(c.measure, true);
+  assert.equal(cleanAnnotation(circle({ radius: 0 })), null, 'no size');
+  assert.equal(cleanAnnotation(circle({ radius: -5 })), null);
+  assert.equal(cleanAnnotation(circle({ radius: 'big' })), null);
+  assert.equal(cleanAnnotation(circle({ at: { lat: 99, lon: 0 } })), null);
+  assert.equal(cleanAnnotation(circle({ radius: 1e9 })).radius, MAX_CIRCLE_RADIUS, 'a huge one is cut down to size');
+  // The bounds reach right round it
+  const b = annoBounds([c]);
+  assert.ok(b[0][0] < 51.5 - 0.01 && b[1][0] > 51.5 + 0.01, 'north and south of the centre');
+});
+
+test('annotations: a line needs two different points', () => {
+  assert.equal(cleanAnnotation(line()).points.length, 3);
+  assert.equal(cleanAnnotation(line({ points: [{ lat: 1, lon: 1 }] })), null, 'one point is not a line');
+  assert.equal(cleanAnnotation(line({ points: [{ lat: 1, lon: 1 }, { lat: 1, lon: 1 }] })), null, 'nor is one point twice');
+  assert.equal(cleanAnnotation(line({ points: [{ lat: 1, lon: 1 }, { lat: 1, lon: 1 }, { lat: 2, lon: 2 }] })).points.length, 2, 'a repeated click is dropped');
+  const many = Array.from({ length: 500 }, (_, i) => ({ lat: 0, lon: i / 100 }));
+  assert.equal(cleanAnnotation(line({ points: many })).points.length, MAX_RING);
+});
+
+test('annotations: "show measurements" is only for shapes that have them, and is off for old saves', () => {
+  assert.equal(cleanAnnotation(area()).measure, false, 'an area saved before measuring keeps its look');
+  assert.equal(cleanAnnotation(area({ measure: true })).measure, true);
+  assert.equal(cleanAnnotation(area({ measure: 'yes' })).measure, false, 'only true means true');
+  assert.equal('measure' in cleanAnnotation(label()), false);
+  assert.equal('measure' in cleanAnnotation(arrow()), false);
+});
+
+test('annotations: measurements in words', () => {
+  const c = annoMeasure(cleanAnnotation(circle()));
+  assert.deepEqual(c.rows.map((r) => r.name), ['Centre', 'Radius', 'Diameter', 'Area', 'Circumference']);
+  assert.equal(c.rows[0].value, '51.500000, -0.100000');
+  assert.equal(c.rows[2].value, '2.40 km (1.49 mi)');
+  assert.equal(c.rows[3].value, '4.52 km² (1.75 sq mi)');
+  assert.deepEqual(c.tag, ['Ø 2.40 km (1.49 mi)', '4.52 km² (1.75 sq mi)']);
+
+  const l = annoMeasure(cleanAnnotation(line()));
+  assert.equal(l.rows[0].name, 'Length');
+  assert.deepEqual(l.rows.filter((r) => r.name.startsWith('Leg')).length, 2, 'each leg');
+  assert.equal(l.tag.length, 1);
+
+  const a = annoMeasure(cleanAnnotation(area()));
+  assert.deepEqual(a.rows.map((r) => r.name), ['Area', 'Perimeter', 'Centre']);
+  assert.equal(a.warning, '');
+  // A figure of eight has no meaningful area
+  const bowtie = annoMeasure(cleanAnnotation(area({ ring: [{ lat: 0, lon: 0 }, { lat: 1, lon: 1 }, { lat: 1, lon: 0 }, { lat: 0, lon: 1 }] })));
+  assert.match(bowtie.warning, /crosses over itself/);
+  assert.equal(bowtie.rows[0].value, 'Unclear');
+
+  assert.equal(annoMeasure(cleanAnnotation(label())).rows[0].name, 'Position');
+  assert.match(annoMeasure(cleanAnnotation(arrow())).brief, /km/);
+
+  const text = annoMeasureText(cleanAnnotation(circle({ text: 'Search area' })));
+  assert.match(text, /^Circle: Search area\nCentre: 51\.500000, -0\.100000\nRadius: /);
+});
+
+test('annotations: circles and lines travel in project files', () => {
+  const p = readProject({ format: 'data-mapper-project', version: 1, datasets: [{ name: 'X', points: [{ lat: 51.5, lon: -0.1 }] }], annotations: [circle({ measure: true }), line(), { kind: 'circle', at: { lat: 0, lon: 0 } }] },
+  () => ({ shape: 'circle', color: '#0072B2', size: 26, showLine: false, lineOrder: 'file', lineStyle: 'solid', showArrows: true, numbered: false, colourBy: 'none', speedUnit: 'mph' }));
+  assert.equal(p.annotations.length, 2, 'a circle with no radius is dropped');
+  assert.equal(p.annotations[0].kind, 'circle');
+  assert.equal(p.annotations[1].kind, 'line');
+  assert.equal(annoSummary(p.annotations), '1 line · 1 circle');
 });

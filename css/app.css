@@ -618,6 +618,15 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 .anno-text { min-width: 0; display: flex; flex-direction: column; }
 .anno-kind { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
 .anno-words { font-size: .88rem; overflow-wrap: anywhere; }
+.anno-figure { font-size: .8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.anno-readout { margin: .2rem 0 .3rem; font-size: .86rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dm-anno-readout { font-weight: 600; font-variant-numeric: tabular-nums; }
+.anno-measure { border-top: 1px solid var(--line); padding-top: .6rem; }
+.anno-measure h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.anno-figures { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: 0 0 .5rem; font-size: .88rem; }
+.anno-figures dt { color: var(--ink-2); }
+.anno-figures dd { margin: 0; font-variant-numeric: tabular-nums; user-select: all; overflow-wrap: anywhere; }
+.anno-measure .tool-check { display: flex; margin-bottom: .5rem; }
 
 /* ---- Cell sites (preview feature) ---- */
 .badge-preview { display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: .05rem .4rem; border-radius: 999px; background: var(--warn-bg); color: var(--warn); vertical-align: middle; }

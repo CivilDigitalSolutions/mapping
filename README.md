@@ -51,16 +51,20 @@ It never appears on a map by itself: each dataset has to be opted in, by ticking
 
 ## Annotations
 
-Labels, arrows and shaded areas you place yourself, for pointing at something in a report. They aren't imported from a file: they make up their own layer, built by clicking the map, and they belong to the project rather than to any one dataset.
+Labels, arrows, shaded areas, measured lines and circles you place yourself, for pointing at something in a report or showing how big it is. They aren't imported from a file: they make up their own layer, built by clicking the map, and they belong to the project rather than to any one dataset.
 
 - **Switch:** it is on for everyone (`FEATURE_DEFAULTS.annotations` in `js/config.js`). Open the app with `?annotations=0` on the end of the address to hide it in your browser (it remembers), or `?annotations=1` to show it again. Set the default to `false` to take it off for everyone.
-- **Placing one:** the **Annotations** box in the Datasets panel has *Add a label*, *Add an arrow* and *Add an area*. A label takes one click, an arrow takes two (where it starts, then where it points), and an area takes a click per corner followed by *Finish the area*. *Undo last point* takes back a corner and Escape cancels the lot. While you are placing one, clicking the map doesn't open points or pick a place for "Who was here?", and vice versa — only one of them takes the clicks at a time.
+- **Placing one:** the **Annotations** box in the Datasets panel has *Add a label*, *Add an arrow*, *Add an area*, *Measure a line* and *Add a circle*. A label takes one click, an arrow takes two (where it starts, then where it points), an area takes a click per corner followed by *Finish the area*, a line takes a click per point followed by *Finish the line*, and a circle takes two (its centre, then a point on its edge). *Undo last point* takes back a point and Escape cancels the lot. While you are placing one, clicking the map doesn't open points or pick a place for "Who was here?", and vice versa — only one of them takes the clicks at a time.
+- **Measurements:** while you draw, the size so far follows the mouse and shows in the panel. Afterwards the window shows every figure: a line's length and each leg; an area's area, perimeter and centre; a circle's centre, radius, diameter, area and circumference; an arrow's length; a label's position. *Copy measurements* puts them on the clipboard as text. Lines, areas and circles can also write their measurements on the map (ticked for new ones; areas from before measuring existed keep their old look until you tick it), and these show on the PDF and in videos too.
+  - Distances and areas are measured on the round Earth, not on the flat map (which stretches shapes more the further they are from the equator — in the UK by about 2.5 times in area). Figures are given in metric and imperial together: lengths in metres (below 1 km) or kilometres, with miles alongside (or feet, for 50 ft or less); areas in m² (below 1 km²) or km², with square miles alongside. No hectares or acres. Positions are latitude and longitude to six decimal places (about 10 cm).
+  - The centre of an area is its centre of mass, which is also where its words now sit. If an area's outline crosses over itself, its area is shown as unclear rather than as a misleading number.
+  - Figures are worked out from the shape each time, never stored, so they can't go out of date. Circles are kept as a centre and a radius (up to 1,000 km).
 - **Words and colour:** after placing, a window asks for the words and a colour. A label is nothing but its words, so it must have some; an arrow or an area can have none. Six colours are offered, all readable on street, topographic and satellite backgrounds, plus any custom colour.
 - **Changing one:** click it on the map, or press *Edit* in the list, to change its words and colour or delete it. Deleting can be undone, and so can *Remove all*.
 - **Showing and hiding:** one tick box hides the whole layer without throwing anything away.
 - **Exports:** annotations are drawn on the **PDF report** and in **videos**, on top of the data they point at, and the map is framed wide enough to fit them in. They are **not** yet in the interactive map file, and they have no row in the legend.
 - **Kept with your work:** they are saved in this browser and written into project files, so they travel with the data. Everything read back from a file is checked first, like the rest of a project.
-- **Limits:** up to 500 annotations, 120 characters of words each, and 200 corners per area.
+- **Limits:** up to 500 annotations, 120 characters of words each, and 200 corners per area or points per line.
 
 ## Running it
 
@@ -115,7 +119,7 @@ npm run test:e2e     # browser tests: the whole app in headless Chromium (about 
 npm run test:all     # both
 ```
 
-The browser tests (`tests/e2e/`) cover importing every file type, splitting files, time zones, filters, stops and GPS jumps, branding (logo upload), the map, popups and keyboard access, styles, colour by value and shared scales, the points table (search, sort, edit, delete, split), the lasso, picking up new versions, "Who was here?", annotations (placing, editing, saving and on the PDF), the interactive map file (opened on its own, desktop and phone), hostile input (script injection in CSVs and project files, spreadsheet formulas, the security policy), Undo, replay, PDF and video exports (fast and real-time), project files and storage warnings, accessibility checks (axe-core) in light and dark mode, and speed with 25,000 points. They start their own web server and use stand-in map tiles, so they never touch the internet.
+The browser tests (`tests/e2e/`) cover importing every file type, splitting files, time zones, filters, stops and GPS jumps, branding (logo upload), the map, popups and keyboard access, styles, colour by value and shared scales, the points table (search, sort, edit, delete, split), the lasso, picking up new versions, "Who was here?", annotations (placing, measuring, editing, saving and on the PDF), the interactive map file (opened on its own, desktop and phone), hostile input (script injection in CSVs and project files, spreadsheet formulas, the security policy), Undo, replay, PDF and video exports (fast and real-time), project files and storage warnings, accessibility checks (axe-core) in light and dark mode, and speed with 25,000 points. They start their own web server and use stand-in map tiles, so they never touch the internet.
 
 GitHub runs all of these on every push and pull request. The site is only deployed when they all pass.
 
@@ -151,7 +155,8 @@ js/colour.js          Colour by value (speed, time, columns) and colour scale
 js/filters.js         Filter logic: date range, time of day, column / speed rules
 js/filter-ui.js       The Filter and "Stops and problems" boxes in the panel
 js/analysis.js        Finding stops, gaps in the recording and GPS jumps
-js/annotations.js     Labels, arrows and areas you place yourself: the data and the checks on it
+js/annotations.js     Labels, arrows, lines, areas and circles you place yourself: the data, the checks on it and its measurements
+js/measure.js         Lengths, areas, circles and centre points on the round Earth, and writing them out
 js/annotationlayer.js Drawing those as map shapes (the exports draw the same layers)
 js/annotations-ui.js  The Annotations box: placing by clicking the map, editing, the list
 js/branding-ui.js     "Your branding": logo upload, trimming, size sliders and previews, organisation name

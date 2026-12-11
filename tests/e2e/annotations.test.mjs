@@ -229,6 +229,150 @@ test('annotations are drawn on the PDF report', async () => {
   assert.deepEqual(page.errors, []);
 });
 
+/** Move the mouse over the map at a fraction across and down its box. */
+async function hoverMap(page, fx, fy) {
+  const b = await page.locator('#map').boundingBox();
+  await page.mouse.move(b.x + b.width * fx, b.y + b.height * fy, { steps: 3 });
+}
+
+/** The figures listed in the open dialog, as { name: value }. */
+async function dialogFigures(page) {
+  return page.locator('#anno-figures').evaluate((dl) => {
+    const out = {};
+    dl.querySelectorAll('dt').forEach((dt) => { out[dt.textContent] = dt.nextElementSibling.textContent; });
+    return out;
+  });
+}
+
+test('a circle: centre, then edge, measured as it is drawn', async () => {
+  const page = await openWithAnnotations(browser, server);
+  await page.click('#anno-add-circle');
+  assert.equal(await page.getAttribute('#anno-add-circle', 'aria-pressed'), 'true');
+  await clickMap(page, 0.5, 0.5);
+  assert.equal(await page.locator('#dlg-anno').evaluate((d) => d.open), false, 'one click is only the centre');
+  // Moving the mouse shows the size it would be
+  await hoverMap(page, 0.6, 0.5);
+  await waitForText(page.locator('#anno-readout'), /^Radius .+ · Area .+/);
+  assert.ok(await page.locator('.dm-anno-readout').isVisible(), 'beside the mouse too');
+  assert.ok(await page.locator('#map path[stroke-dasharray]').count() >= 1, 'a preview outline');
+
+  await clickMap(page, 0.6, 0.5);
+  await page.waitForSelector('#dlg-anno[open]');
+  // The live figures go once it is placed (after the tooltip's fade)
+  await page.waitForSelector('.dm-anno-readout', { state: 'detached', timeout: 2000 });
+  const f = await dialogFigures(page);
+  assert.deepEqual(Object.keys(f), ['Centre', 'Radius', 'Diameter', 'Area', 'Circumference']);
+  assert.match(f.Centre, /^-?\d+\.\d{6}, -?\d+\.\d{6}$/, 'latitude and longitude');
+  assert.match(f.Diameter, /(m|km) \(.+ (ft|mi)\)$/, 'metric and imperial');
+  assert.match(f.Area, /(m²|km²) \(.+ sq mi\)$/, 'no hectares or acres');
+  assert.equal(await page.isChecked('#anno-measure-show'), true, 'written on the map unless you say not');
+
+  await saveDialog(page, 'Search area');
+  assert.equal(await page.locator('path.dm-anno-area').count(), 1);
+  assert.equal(await page.locator('.dm-anno-tag').count(), 1, 'the measurements are on the map');
+  assert.match(await page.locator('.dm-anno-tag svg').innerHTML(), /Ø .+(m²|km²)/);
+  await waitForText(page.locator('#anno-summary'), /^1 circle$/);
+  assert.match(await page.locator('.anno-item .anno-figure').innerText(), /^Ø /, 'and in the list');
+  assert.deepEqual(page.errors, []);
+});
+
+test('a measured line: any number of points, each leg measured, figures can come off the map', async () => {
+  const page = await openWithAnnotations(browser, server);
+  await page.click('#anno-add-line');
+  await clickMap(page, 0.3, 0.4);
+  assert.equal(await page.locator('#anno-finish').isVisible(), true);
+  assert.equal(await page.locator('#anno-finish').innerText(), 'Finish the line');
+  assert.equal(await page.locator('#anno-finish').isDisabled(), true, 'one point is not a line');
+  await clickMap(page, 0.5, 0.4);
+  assert.equal(await page.locator('#anno-finish').isDisabled(), false);
+  await waitForText(page.locator('#anno-readout'), /^Length /);
+  await clickMap(page, 0.5, 0.6);
+  await page.click('#anno-finish');
+  await page.waitForSelector('#dlg-anno[open]');
+  const f = await dialogFigures(page);
+  assert.ok(f.Length && f['Leg 1'] && f['Leg 2'] && f['Starts at'] && f['Ends at'], JSON.stringify(f));
+  assert.equal(f['Leg 3'], undefined);
+
+  // Copy them as text
+  await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
+  await page.fill('#anno-text', 'Fence line');
+  await page.click('#anno-copy');
+  await waitForText(page.locator('#anno-copy'), /Copied/);
+  const copied = await page.evaluate(() => window.__copied);
+  assert.match(copied, /^Line: Fence line\nLength: .+\nLeg 1: .+\nLeg 2: .+\nStarts at: .+\nEnds at: .+$/);
+
+  // Placed without its figures written on the map
+  await page.uncheck('#anno-measure-show');
+  await saveDialog(page, 'Fence line');
+  assert.equal(await page.locator('path.dm-anno-shaft').count(), 1);
+  assert.equal(await page.locator('.dm-anno-tag').count(), 0);
+  // ...then put them on after all
+  await page.click('.anno-item [data-anno-edit]');
+  await page.waitForSelector('#dlg-anno[open]');
+  assert.equal(await page.isChecked('#anno-measure-show'), false, 'remembered');
+  await page.check('#anno-measure-show');
+  await saveDialog(page, null);
+  assert.equal(await page.locator('.dm-anno-tag').count(), 1);
+  assert.deepEqual(page.errors, []);
+});
+
+test('an area shows its size and centre; one that crosses itself is called unclear', async () => {
+  const page = await openWithAnnotations(browser, server);
+  await page.click('#anno-add-area');
+  await clickMap(page, 0.3, 0.3);
+  await clickMap(page, 0.5, 0.3);
+  await clickMap(page, 0.5, 0.5);
+  await waitForText(page.locator('#anno-readout'), /^Area .+ · Perimeter /);
+  await page.click('#anno-finish');
+  await page.waitForSelector('#dlg-anno[open]');
+  assert.deepEqual(Object.keys(await dialogFigures(page)), ['Area', 'Perimeter', 'Centre']);
+  assert.equal(await page.locator('#anno-measure-warn').isVisible(), false);
+  await saveDialog(page, '');
+  assert.equal(await page.locator('.dm-anno-tag').count(), 1);
+
+  // A figure of eight
+  await page.click('#anno-add-area');
+  await clickMap(page, 0.6, 0.6);
+  await clickMap(page, 0.8, 0.8);
+  await clickMap(page, 0.8, 0.6);
+  await clickMap(page, 0.6, 0.8);
+  await waitForText(page.locator('#anno-readout'), /crosses itself/);
+  await page.click('#anno-finish');
+  await page.waitForSelector('#dlg-anno[open]');
+  assert.ok(await page.locator('#anno-measure-warn').isVisible());
+  assert.equal((await dialogFigures(page)).Area, 'Unclear');
+  await saveDialog(page, '');
+  assert.match(await page.locator('.dm-anno-tag svg').nth(1).innerHTML(), /Area unclear/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('circles and lines survive a reload and are drawn on the PDF', async () => {
+  const page = await openWithAnnotations(browser, server);
+  await page.click('#anno-add-circle');
+  await clickMap(page, 0.4, 0.4);
+  await clickMap(page, 0.45, 0.45);
+  await saveDialog(page, '');
+  await page.click('#anno-add-line');
+  await clickMap(page, 0.2, 0.7);
+  await clickMap(page, 0.6, 0.7);
+  await page.click('#anno-finish');
+  await saveDialog(page, 'Boundary');
+
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#storage-status')?.textContent.length > 0);
+  await settle(page);
+  assert.equal(await page.locator('path.dm-anno-area').count(), 1, 'the circle');
+  assert.equal(await page.locator('path.dm-anno-shaft').count(), 1, 'the line');
+  assert.equal(await page.locator('.dm-anno-tag').count(), 2);
+
+  await page.click('#btn-export');
+  await page.fill('#ex-title', 'Measured');
+  const pdf = await download(page, () => page.click('#ex-go'));
+  assert.equal(pdf.bytes.subarray(0, 5).toString('latin1'), '%PDF-');
+  assert.ok(pdf.bytes.length > 40000, `the report looks too small (${pdf.bytes.length} bytes)`);
+  assert.deepEqual(page.errors, []);
+});
+
 test('the Annotations box has no accessibility faults', async () => {
   const page = await openWithAnnotations(browser, server);
   await page.click('#anno-add-label');
@@ -242,5 +386,13 @@ test('the Annotations box has no accessibility faults', async () => {
   await page.waitForSelector('#dlg-anno[open]');
   const dlg = await page.evaluate(async () => (await window.axe.run('#dlg-anno', { resultTypes: ['violations'] })).violations.map((x) => `${x.id}: ${x.nodes.length}`));
   assert.deepEqual(dlg, []);
+  // And with a circle's measurements in it
+  await page.click('#dlg-anno [data-close]');
+  await page.click('#anno-add-circle');
+  await clickMap(page, 0.3, 0.3);
+  await clickMap(page, 0.35, 0.3);
+  await page.waitForSelector('#dlg-anno[open]');
+  const measured = await page.evaluate(async () => (await window.axe.run('#dlg-anno', { resultTypes: ['violations'] })).violations.map((x) => `${x.id}: ${x.nodes.length}`));
+  assert.deepEqual(measured, []);
   assert.deepEqual(page.errors, []);
 });
