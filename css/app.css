@@ -373,6 +373,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
 }
 @media (max-width: 480px) {
   .hide-xs { display: none; }
+  /* Eight buttons have to fit across a phone, so the logo makes way for them */
+  .brand { display: none; }
+  .topbar { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .top-actions { gap: .25rem; flex: 1; justify-content: space-between; }
+  .top-actions .btn { padding: .45rem .45rem; }
+}
+/* The narrowest phones: the Datasets button keeps its menu icon (and its name for screen readers) */
+@media (max-width: 400px) {
+  .panel-toggle span { display: none; }
 }
 .btn { white-space: nowrap; }
 
@@ -435,6 +444,71 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
   .rp-time { font-size: .92rem; white-space: normal; }
   .rp-options { gap: .4rem .75rem; }
   .rp-options select { max-width: 52vw; }
+}
+
+/* ------------------------------------------------------------------ time bar */
+#btn-timebar[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.timebar {
+  position: absolute; z-index: 950; /* over the map, under Leaflet's controls and the replay bar */
+  right: 10px; top: 66px; bottom: 30px; width: 112px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  padding: 6px 6px 8px;
+  /* Slightly see-through, so the map shows behind it */
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 12px; box-shadow: 0 4px 16px rgba(16, 32, 48, .16);
+  color: var(--ink); font-size: .74rem; line-height: 1.2;
+  user-select: none; -webkit-user-select: none;
+}
+.timebar[hidden] { display: none; }
+.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.tb-btn {
+  width: 24px; height: 24px; flex: none; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--brand);
+  font: 700 1.05rem/1 system-ui, sans-serif;
+}
+.tb-btn:hover:not(:disabled) { background: var(--brand-soft); border-color: var(--brand); }
+.tb-btn:disabled { opacity: .4; cursor: not-allowed; }
+.tb-span { flex: 1; text-align: center; font-weight: 700; font-size: .78rem; white-space: nowrap; }
+.tb-end { display: block; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; min-height: 1.2em; color: var(--ink); }
+.tb-track {
+  position: relative; flex: 1; min-height: 80px; margin: 9px 0; /* room for the first and last labels */
+  cursor: pointer; touch-action: none;
+  border-radius: 6px;
+  /* The time line down the right-hand side */
+  background: linear-gradient(to right, transparent calc(100% - 9px), color-mix(in srgb, var(--ink-2) 35%, transparent) calc(100% - 9px), color-mix(in srgb, var(--ink-2) 35%, transparent) calc(100% - 7px), transparent calc(100% - 7px));
+}
+.tb-ticks { position: absolute; inset: 0; pointer-events: none; }
+.tb-tick {
+  position: absolute; left: 0; right: 4px; transform: translateY(-50%);
+  padding-right: 12px; text-align: right; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--ink-2);
+}
+.tb-tick::after { content: ""; position: absolute; right: 0; top: 50%; width: 8px; border-top: 1px solid var(--ink-2); }
+.tb-tick.tb-day { color: var(--ink); font-weight: 700; }
+.tb-tick.tb-day::after { width: 12px; border-top-width: 2px; }
+.tb-window {
+  position: absolute; left: 0; right: 0; min-height: 6px;
+  background: color-mix(in srgb, var(--brand) 26%, transparent);
+  border: 2px solid var(--brand); border-radius: 5px;
+  cursor: grab; touch-action: none;
+}
+.timebar.is-dragging .tb-window { cursor: grabbing; }
+.timebar.is-whole .tb-window { background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.tb-window:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tb-close {
+  align-self: center; width: 26px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink-2); cursor: pointer; font-size: .85rem;
+}
+.tb-close:hover { background: var(--surface-2); color: var(--ink); }
+@media (max-width: 760px) {
+  .timebar { width: 100px; right: 6px; top: 60px; bottom: 26px; font-size: .7rem; }
+}
+@media (forced-colors: active) {
+  .timebar { background: Canvas; }
+  .tb-window { forced-color-adjust: none; background: Highlight; opacity: .5; }
 }
 
 /* ------------------------------------------------------------------ export */

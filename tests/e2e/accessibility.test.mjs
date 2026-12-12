@@ -20,6 +20,9 @@ for (const colorScheme of ['light', 'dark']) {
     assert.deepEqual(await violations(page), [], 'empty state');
     await loadSamples(page);
     assert.deepEqual(await violations(page), [], 'with data');
+    await page.click('#btn-timebar');
+    await page.locator('#timebar').waitFor({ state: 'visible' });
+    assert.deepEqual(await violations(page), [], 'with the time bar on');
   });
 }
 

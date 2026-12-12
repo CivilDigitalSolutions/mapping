@@ -21,8 +21,9 @@ const SLIDER_STEPS = 1000;
  * @param {() => Array} ctx.getDatasets
  * @param {Map} ctx.layers  dataset id -> { group, points }
  * @param {(msg: string) => void} ctx.announce
+ * @param {() => void} [ctx.onActiveChange]  called as replay opens (before the tracks are built) and closes
  */
-export function createReplay({ map, getDatasets, layers, announce }) {
+export function createReplay({ map, getDatasets, layers, announce, onActiveChange = () => {} }) {
   const bar = document.getElementById('replay-bar');
   const btn = document.getElementById('btn-replay');
   const playBtn = document.getElementById('rp-play');
@@ -352,6 +353,7 @@ export function createReplay({ map, getDatasets, layers, announce }) {
   function open() {
     if (!hasTimedData()) { announce('None of the datasets have dates and times to replay.'); return false; }
     state.active = true;
+    onActiveChange();
     bar.hidden = false;
     btn.setAttribute('aria-pressed', 'true');
     document.body.classList.add('is-replaying');
@@ -368,6 +370,7 @@ export function createReplay({ map, getDatasets, layers, announce }) {
     pause();
     clearTracks();
     state.active = false;
+    onActiveChange();
     bar.hidden = true;
     btn.setAttribute('aria-pressed', 'false');
     document.body.classList.remove('is-replaying');

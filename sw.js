@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and usable offline.
 // - App files are pre-cached (bump VERSION whenever you change them).
 // - Map tiles are cached as you browse (newest 3000 kept), so areas you've viewed still show offline.
-const VERSION = 'v30';
+const VERSION = 'v31';
 const APP_CACHE = `app-${VERSION}`;
 const TILE_CACHE = 'tiles-v1';
 const MAX_TILES = 3000;
@@ -52,6 +52,8 @@ const APP_FILES = [
   'js/store.js',
   'js/style-controls.js',
   'js/table.js',
+  'js/timebar.js',
+  'js/timewindow.js',
   'js/util.js',
   'vendor/leaflet/leaflet.js',
   'vendor/leaflet/leaflet.css',

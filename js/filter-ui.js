@@ -3,7 +3,7 @@
 import { EMPTY_FILTER, OPS, describeFilter, isActive } from './filters.js';
 import { DEFAULT_ANALYSIS, SPEED_UNITS } from './analysis.js';
 import { displayTimeZone, formatShort } from './dates.js';
-import { refreshAll, replay } from './mapview.js';
+import { activeWindow, refreshAll, replay } from './mapview.js';
 import { datasets, layers, onChange, prefs, savePrefs } from './state.js';
 import { $, announce, esc } from './util.js';
 
@@ -75,16 +75,27 @@ export function filterText() {
   return describeFilter(prefs.filter, fieldLabel, (ms) => formatShort(ms, true), displayTimeZone());
 }
 
-function updateFilterSummary() {
-  const on = isActive(prefs.filter);
+/** Words for the time window while it's limiting the map, e.g. "time window 14 Mar, 08:00 to 14 Mar, 09:00", else ''. */
+export function windowText() {
+  const w = activeWindow();
+  return w ? `time window ${formatShort(w.from, true)} to ${formatShort(w.to, true)}` : '';
+}
+
+/** Everything limiting the map (the filter and the time window) in words, for the panel and exports. '' if nothing is. */
+export function shownText() {
+  return [isActive(prefs.filter) ? filterText() : '', windowText()].filter(Boolean).join(' · ');
+}
+
+export function updateFilterSummary() {
+  const on = isActive(prefs.filter) || !!activeWindow();
   let shown = 0, total = 0;
   for (const ds of datasets) {
     const l = layers.get(ds.id);
     total += ds.points.length;
     shown += l?.mask ? l.order.length + l.untimed.length : ds.points.length;
   }
-  $('#filter-summary').textContent = on ? `${shown.toLocaleString()} of ${total.toLocaleString()} points: ${filterText()}` : 'Showing everything';
-  $('#filter-box').classList.toggle('is-on', on);
+  $('#filter-summary').textContent = on ? `${shown.toLocaleString()} of ${total.toLocaleString()} points: ${shownText()}` : 'Showing everything';
+  $('#filter-box').classList.toggle('is-on', isActive(prefs.filter));
 }
 
 let filterTimer = 0;

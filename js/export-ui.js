@@ -6,8 +6,7 @@ import { buildInteractiveMap } from './interactive.js';
 import { map, replay } from './mapview.js';
 import { datasets, layers, prefs, sequenceOf } from './state.js';
 import { getScale, setScale } from './colour.js';
-import { isActive } from './filters.js';
-import { filterText } from './filter-ui.js';
+import { shownText } from './filter-ui.js';
 import { eventRows } from './table.js';
 import { brandingForExport, initBrandingUi, showBranding } from './branding-ui.js';
 
@@ -118,7 +117,7 @@ export async function runExport() {
           view,
           tables: $('#ex-tables').checked,
           extraColumns: $('#ex-extra').checked,
-          filterText: isActive(prefs.filter) ? filterText() : '',
+          filterText: shownText(),
           eventsOf: (d) => events.get(d.id) || [],
           branding: brandingForExport(),
         },
@@ -137,7 +136,7 @@ export async function runExport() {
         branding: brandingForExport(),
         basemap: prefs.basemap,
         view: view === 'current' ? { center: [c.lat, c.lng], zoom: map.getZoom() } : null,
-        filterText: isActive(prefs.filter) ? filterText() : '',
+        filterText: shownText(),
       });
       downloadBlob(`${base}.html`, blob);
       exportDlg.close();
