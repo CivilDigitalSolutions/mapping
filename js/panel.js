@@ -150,13 +150,11 @@ export async function updateStorageUsage() {
   const el = $('#storage-usage');
   const [u, kept] = await Promise.all([store.usage(), store.isPersisted()]);
   if (!u || !u.quota) { el.hidden = true; return; }
-  const parts = [`<strong>Using ${formatBytes(u.usage)}</strong> of the ${formatBytes(u.quota)} this browser allows.`];
+  const parts = [`<strong>Using ${formatBytes(u.usage)}</strong> of ${formatBytes(u.quota)}.`];
   if (u.data !== null && u.tiles !== null) {
-    parts.push(`Your data: ${formatBytes(u.data)}. Offline copy of the app and map: ${formatBytes(u.tiles)}.`);
+    parts.push(`Data ${formatBytes(u.data)}, offline map ${formatBytes(u.tiles)}.`);
   }
-  parts.push(kept
-    ? 'The browser has agreed not to clear it to free up space.'
-    : 'The browser may clear it if the device runs low on space.');
+  parts.push(kept ? 'Kept safe by the browser.' : 'May be cleared if space runs low.');
   el.innerHTML = parts.join(' ');
   el.hidden = false;
 }
@@ -167,18 +165,18 @@ export function updateStorageStatus() {
   $('#btn-save-project').disabled = !datasets.length;
   let msg, warn = false;
   if (saveFailed) {
-    msg = "Your latest changes couldn't be saved in this browser. Save a project file so you don't lose them.";
+    msg = "Latest changes couldn't be saved here. Save a project to keep them.";
     warn = true;
   } else if (!datasets.length) {
-    msg = 'Your data stays on this device. Open a project file to carry on from another computer.';
+    msg = 'Your data stays on this device.';
   } else if (!prefs.lastBackup) {
-    msg = "Your data is only kept in this browser. If browsing data is cleared, it's gone. Save a project file as a backup, or to move it to another computer.";
+    msg = 'Only kept in this browser. Save a project as a backup.';
     warn = true;
   } else if (prefs.lastChange > prefs.lastBackup) {
-    msg = `You've made changes since your last project file (${timeAgo(prefs.lastBackup)}). Save again to back them up.`;
+    msg = `Changed since your last save (${timeAgo(prefs.lastBackup)}).`;
     warn = Date.now() - prefs.lastBackup > 7 * 86400000;
   } else {
-    msg = `Backed up to a project file ${timeAgo(prefs.lastBackup)}.`;
+    msg = `Saved ${timeAgo(prefs.lastBackup)}.`;
   }
   el.textContent = msg;
   box.classList.toggle('is-warn', warn);

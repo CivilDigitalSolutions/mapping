@@ -41,9 +41,6 @@ export function syncExportKind() {
   if (kind !== 'video' && follow.checked) $('[name="exview"][value="fit"]').checked = true;
   const view = $('[name="exview"]:checked').value;
   $('#ex-follow-opts').hidden = !(kind === 'video' && view === 'follow');
-  $('#ex-view-hint').textContent = view === 'follow'
-    ? 'The camera glides along with the moving markers. Moving the map on screen won\'t change the video.'
-    : 'The map is fixed when you start. Moving the map on screen won\'t change the export.';
 }
 
 export function fillFollowTargets() {
@@ -60,13 +57,13 @@ export function openExport(kind = 'pdf') {
   showBranding();
   const support = videoSupport();
   $('#video-desc').textContent = !support
-    ? "This browser can't record video. Try a recent version of Chrome, Edge, Firefox or Safari."
+    ? "This browser can't record video. Try a recent Chrome, Edge, Firefox or Safari."
     : !replay.hasTimeSpan()
-      ? 'Needs visible data with at least two different dates or times.'
-      : `The routes moving over time, with the date and time on screen. Saved as ${support.ext.toUpperCase()}.`;
+      ? 'Needs visible data with at least two different times.'
+      : `Routes moving over time, as ${support.ext.toUpperCase()}.`;
   $('#video-speed-hint').textContent = support?.fast
-    ? 'Videos are made faster than they play, usually in a fraction of their length. Keep this tab open until it finishes.'
-    : 'Recording takes as long as the video itself in this browser. Keep this tab open while it records.';
+    ? 'Made faster than real time. Keep this tab open.'
+    : 'Takes as long as the video. Keep this tab open.';
   $(`[name="exportkind"][value="${kind === 'video' && canVideo() ? 'video' : 'pdf'}"]`).checked = true;
   $('#ex-trail').value = replay.trail || 'all';
   fillFollowTargets();

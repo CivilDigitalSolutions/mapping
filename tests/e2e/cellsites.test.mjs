@@ -51,7 +51,7 @@ test('the import screen asks, suggests the columns, and does nothing until ticke
   const page = await openApp(browser, server, { query: '?cellsites=1' });
   await pasteData(page, CSV);
   assert.equal(await page.locator('#imp-cell-group').isVisible(), true);
-  assert.match(await page.locator('#imp-cell-prompt').innerText(), /looks like it could be cell site data/i);
+  assert.match(await page.locator('#imp-cell-prompt').innerText(), /looks like cell site data/i);
   assert.equal(await page.locator('#imp-cell-on').isChecked(), false, 'never ticked for the user');
   assert.equal(await page.locator('#imp-cell-fields').isVisible(), false);
 
@@ -101,7 +101,7 @@ test('without an azimuth column chosen it says so and draws nothing', async () =
 test('data with no matching columns still asks, with the plain question', async () => {
   const page = await openApp(browser, server, { query: '?cellsites=1' });
   await pasteData(page, 'Name,Lat,Lon,Heading\nM1,51.5,-0.1,north\nM2,51.6,-0.1,south');
-  assert.match(await page.locator('#imp-cell-prompt').innerText(), /^Does this data contain cell site/);
+  assert.match(await page.locator('#imp-cell-prompt').innerText(), /^Cell site \(mast\) data\?/);
   assert.equal(await page.locator('#imp-cell-on').isChecked(), false);
   await page.check('#imp-cell-on');
   assert.equal(await page.inputValue('#imp-cell-az'), '', 'a text column is not guessed as the azimuth');

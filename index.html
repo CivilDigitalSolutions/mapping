@@ -80,6 +80,7 @@
           <span class="tool-status" id="filter-summary">Showing everything</span>
         </summary>
         <form class="tool-body" id="filter-form" novalidate>
+          <button type="button" class="info-btn box-info" popovertarget="info-filter" aria-label="About Filter">i</button><div popover id="info-filter" class="info-pop" data-title="Filter"><p>Show only a date range, certain hours of every day, or points matching a rule such as "Vehicle is VAN-02" or "Speed is at least 30".</p><p>Times are read in the zone chosen under <em>Show times in</em>. A column rule only affects datasets that have that column.</p><p>Everything follows the filter, including tables, replay and exports.</p></div>
           <fieldset class="tool-group">
             <legend>Date and time</legend>
             <div class="tool-row">
@@ -88,7 +89,7 @@
             </div>
           </fieldset>
           <fieldset class="tool-group">
-            <legend>Time of day, every day</legend>
+            <legend>Time of day</legend>
             <div class="tool-row">
               <label>From <input type="time" id="flt-tod-from"></label>
               <label>To <input type="time" id="flt-tod-to"></label>
@@ -106,8 +107,7 @@
               <datalist id="flt-values"></datalist>
             </div>
           </fieldset>
-          <p class="hint">Times are read in the zone chosen under "Show times in". A column rule only affects datasets that have that column.</p>
-          <button type="button" class="btn btn-sm" id="flt-clear">Clear filter</button>
+          <button type="button" class="btn btn-sm" id="flt-clear">Clear</button>
         </form>
       </details>
 
@@ -117,23 +117,23 @@
           <span class="tool-status" id="analysis-summary"></span>
         </summary>
         <form class="tool-body" id="analysis-form" novalidate>
-          <label class="tool-check"><input type="checkbox" id="an-show"> Mark stops, gaps and GPS jumps on the map</label>
+          <button type="button" class="info-btn box-info" popovertarget="info-analysis" aria-label="About Stops and problems">i</button><div popover id="info-analysis" class="info-pop" data-title="Stops and problems"><ul><li><strong>Stop</strong> (pause sign): staying within the distance for at least the time set.</li><li><strong>Gap</strong> ("//" across the line): nothing recorded for at least the time set while moving, and at least 3 times longer than usual for that dataset, so data recorded every half hour on purpose isn't flagged at every step.</li><li><strong>GPS jump</strong> (red triangle): moving between two points faster than the speed set. Open one to remove the bad point.</li></ul><p>Select any mark for details. They're also listed on each dataset's card.</p></div>
+          <label class="tool-check"><input type="checkbox" id="an-show"> Show on map</label>
           <fieldset class="tool-group">
-            <legend>A stop is staying put</legend>
+            <legend>Stop</legend>
             <div class="tool-row">
               <label>for at least <input type="number" id="an-stop-min" min="1" max="1440" step="1" inputmode="numeric"> minutes</label>
               <label>within <input type="number" id="an-stop-radius" min="5" max="2000" step="5" inputmode="numeric"> metres</label>
             </div>
           </fieldset>
           <fieldset class="tool-group">
-            <legend>A gap is nothing recorded</legend>
+            <legend>Gap</legend>
             <div class="tool-row">
-              <label>for at least <input type="number" id="an-gap-min" min="1" max="10080" step="1" inputmode="numeric"> minutes, while moving</label>
+              <label>no data for <input type="number" id="an-gap-min" min="1" max="10080" step="1" inputmode="numeric"> minutes</label>
             </div>
-            <p class="hint">…and at least 3 times longer than usual for that dataset, so data recorded every half hour on purpose isn't flagged at every step.</p>
           </fieldset>
           <fieldset class="tool-group">
-            <legend>A GPS jump is moving faster than</legend>
+            <legend>GPS jump: faster than</legend>
             <div class="tool-row">
               <label class="sr-only" for="an-jump">Speed</label>
               <input type="number" id="an-jump" min="10" max="5000" step="10" inputmode="numeric">
@@ -149,14 +149,14 @@
           <span class="tool-status" id="nearby-summary">Pick a place</span>
         </summary>
         <div class="tool-body">
-          <p class="hint">Choose a place to see every visible dataset that came near it, and when. Routes are followed between recorded points, so passing by between two fixes still counts.</p>
+          <button type="button" class="info-btn box-info" popovertarget="info-nearby" aria-label="About Who was here?">i</button><div popover id="info-nearby" class="info-pop" data-title="Who was here?"><p>Choose a place and a distance to see every visible dataset that came near it: when, for how long, and how close.</p><p>Routes are followed between recorded points, so passing by between two fixes still counts.</p><p>Drag the purple dot to move the place.</p></div>
           <div class="tool-row">
             <button type="button" class="btn btn-sm" id="nb-pick" aria-pressed="false">Pick on the map</button>
-            <button type="button" class="btn btn-sm" id="nb-centre">Use the map centre</button>
+            <button type="button" class="btn btn-sm" id="nb-centre">Map centre</button>
           </div>
           <form class="tool-row" id="nb-coords-form" novalidate>
             <label for="nb-coords" class="sr-only">Coordinates of the place</label>
-            <input type="text" id="nb-coords" placeholder="or type coordinates, e.g. 51.5074, -0.1278" autocomplete="off" aria-describedby="nb-coords-err">
+            <input type="text" id="nb-coords" placeholder="or lat, lon, e.g. 51.5, -0.12" autocomplete="off" aria-describedby="nb-coords-err">
             <button type="submit" class="btn btn-sm">Go</button>
           </form>
           <p class="field-error" id="nb-coords-err" hidden></p>
@@ -174,7 +174,7 @@
           </div>
           <div id="nb-results" class="nb-results" aria-live="polite"></div>
           <div class="tool-row" id="nb-actions" hidden>
-            <button type="button" class="btn btn-sm" id="nb-csv">Save results (CSV)</button>
+            <button type="button" class="btn btn-sm" id="nb-csv">Save CSV</button>
             <button type="button" class="btn btn-sm" id="nb-clear">Clear</button>
           </div>
         </div>
@@ -185,20 +185,20 @@
           <span class="tool-status" id="reach-summary">Travel time areas</span>
         </summary>
         <form class="tool-body" id="reach-form" novalidate>
-          <p class="hint">Shade everywhere someone could get to from a place in a given time, walking, cycling or driving, at the speed you choose.</p>
+          <button type="button" class="info-btn box-info" popovertarget="info-reach" aria-label="About How far in…?">i</button><div popover id="info-reach" class="info-pop" data-title="How far in…?"><p>Shades everywhere someone could get to from a place in a given time, walking, cycling or driving, at the speed you choose. Up to 4 times, each with its own shade.</p><p><strong>Speed.</strong> Walking is about 3 mph (5 km/h), a brisk walk 4 mph, a jog 6 mph. An everyday cyclist rides at about 11 mph (18 km/h), a fast one 17 mph. For driving, <em>usual road speeds</em> uses each road's speed limit and type, with no traffic. <em>Faster or slower</em>: 20 means 20% faster everywhere (60 in a 50 limit); −30 is slower, as in heavy traffic. <em>A steady average speed</em> drives every road at that speed.</p><p><strong>Following roads</strong> uses an online routing service (see <em>Privacy</em> under Help). It allows no traffic and no waiting at junctions.</p><p><strong>Rough estimate</strong> is worked out on this device and sends nothing: a circle from the speed and the time, as the crow flies, × 0.75 for roads that wind about (30 mph if driving at usual speeds). Real areas follow the roads, so they're never this round.</p></div>
           <div class="tool-row">
             <button type="button" class="btn btn-sm" id="rc-pick" aria-pressed="false">Pick on the map</button>
-            <button type="button" class="btn btn-sm" id="rc-centre">Use the map centre</button>
+            <button type="button" class="btn btn-sm" id="rc-centre">Map centre</button>
           </div>
           <div class="tool-row">
             <label for="rc-coords" class="sr-only">Coordinates of the starting place</label>
-            <input type="text" id="rc-coords" placeholder="or type coordinates, e.g. 51.5074, -0.1278" autocomplete="off" aria-describedby="rc-coords-err">
+            <input type="text" id="rc-coords" placeholder="or lat, lon, e.g. 51.5, -0.12" autocomplete="off" aria-describedby="rc-coords-err">
             <button type="button" class="btn btn-sm" id="rc-coords-go">Go</button>
           </div>
           <p class="field-error" id="rc-coords-err" hidden></p>
           <p class="rc-place" id="rc-place" hidden></p>
           <fieldset class="tool-group">
-            <legend>Travelling by</legend>
+            <legend>By</legend>
             <div class="tool-row rc-modes" role="radiogroup">
               <label><input type="radio" name="rc-mode" value="walk"> Walking</label>
               <label><input type="radio" name="rc-mode" value="cycle"> Cycling</label>
@@ -211,12 +211,12 @@
               <label class="sr-only" for="rc-car-speed">How fast the car goes</label>
               <select id="rc-car-speed">
                 <option value="roads">Usual road speeds</option>
-                <option value="percent">Faster or slower than usual</option>
-                <option value="fixed">A steady average speed</option>
+                <option value="percent">Faster or slower</option>
+                <option value="fixed">Steady average</option>
               </select>
             </div>
             <div class="tool-row" id="rc-percent-row" hidden>
-              <label><input type="number" id="rc-percent" min="-75" max="200" step="5" inputmode="numeric"> % compared with usual road speeds</label>
+              <label><input type="number" id="rc-percent" min="-75" max="200" step="5" inputmode="numeric"> % faster</label>
             </div>
             <div class="tool-row" id="rc-speed-row">
               <label>at <input type="number" id="rc-speed" min="1" max="250" step="any" inputmode="decimal"></label>
@@ -226,15 +226,13 @@
             <p class="hint" id="rc-speed-hint"></p>
           </fieldset>
           <div class="tool-row">
-            <label>within <input type="text" id="rc-minutes" inputmode="numeric" autocomplete="off" aria-describedby="rc-minutes-hint rc-error"> minutes</label>
+            <label>within <input type="text" id="rc-minutes" inputmode="numeric" autocomplete="off" placeholder="10, 20, 30" aria-describedby="rc-minutes-hint rc-error"> minutes</label>
           </div>
-          <p class="hint" id="rc-minutes-hint">Up to 4 times, e.g. 10, 20, 30. Each gets its own shade.</p>
+          <p class="hint" id="rc-minutes-hint"></p>
           <fieldset class="tool-group">
-            <legend>Work it out</legend>
-            <label class="tool-check rc-method"><input type="radio" name="rc-method" value="roads"> Following roads and paths</label>
-            <p class="hint rc-method-note" id="rc-roads-note">Uses an online routing service. See <em>Privacy</em> under Help.</p>
-            <label class="tool-check rc-method"><input type="radio" name="rc-method" value="estimate"> Rough estimate (nothing sent)</label>
-            <p class="hint rc-method-note">A circle from the speed and the time, as the crow flies, allowing for roads that wind about. Works offline.</p>
+            <legend>Method</legend>
+            <label class="tool-check rc-method"><input type="radio" name="rc-method" value="roads"> Following roads (online)</label>
+            <label class="tool-check rc-method"><input type="radio" name="rc-method" value="estimate"> Rough estimate (offline)</label>
           </fieldset>
           <p class="field-error" id="rc-error" hidden></p>
           <div class="tool-row">
@@ -243,10 +241,10 @@
           <p class="rc-busy" id="rc-busy" hidden role="status"></p>
           <div id="rc-results" class="rc-results" aria-live="polite"></div>
           <div id="rc-actions" hidden>
-            <label class="tool-check"><input type="checkbox" id="rc-show" checked> Show travel areas on the map</label>
+            <label class="tool-check"><input type="checkbox" id="rc-show" checked> Show on map</label>
             <div class="tool-row">
-              <button type="button" class="btn btn-sm" id="rc-zoom">Zoom to areas</button>
-              <button type="button" class="btn btn-sm" id="rc-geojson">Save as GeoJSON</button>
+              <button type="button" class="btn btn-sm" id="rc-zoom">Zoom to</button>
+              <button type="button" class="btn btn-sm" id="rc-geojson">Save GeoJSON</button>
               <button type="button" class="btn btn-sm" id="rc-clear">Clear</button>
             </div>
           </div>
@@ -258,16 +256,15 @@
           <span class="tool-status" id="anno-summary">None yet</span>
         </summary>
         <div class="tool-body">
-          <p class="hint">Point at something for your report, or measure it: a label, an arrow, a line, a shaded area or a circle. Lines, areas and circles show their length, area and centre point. These are yours — you place them on the map rather than importing them — and they appear on the PDF report and in videos.</p>
-          <label class="tool-check"><input type="checkbox" id="anno-show" checked> Show annotations on the map</label>
-          <div class="tool-row" id="anno-add-row">
-            <button type="button" class="btn btn-sm" id="anno-add-label" aria-pressed="false">Add a label</button>
-            <button type="button" class="btn btn-sm" id="anno-add-arrow" aria-pressed="false">Add an arrow</button>
-            <button type="button" class="btn btn-sm" id="anno-add-area" aria-pressed="false">Add an area</button>
-          </div>
-          <div class="tool-row" id="anno-measure-row">
-            <button type="button" class="btn btn-sm" id="anno-add-line" aria-pressed="false">Measure a line</button>
-            <button type="button" class="btn btn-sm" id="anno-add-circle" aria-pressed="false">Add a circle</button>
+          <button type="button" class="info-btn box-info" popovertarget="info-anno" aria-label="About Annotations">i</button><div popover id="info-anno" class="info-pop" data-title="Annotations"><p>Point something out, or measure it. These are yours: you place them on the map rather than importing them.</p><ul><li><strong>Label:</strong> one click.</li><li><strong>Arrow:</strong> two clicks, where it starts then where it points.</li><li><strong>Area:</strong> one click per corner, then <em>Finish the area</em>.</li><li><strong>Line:</strong> one click per point, then <em>Finish the line</em>.</li><li><strong>Circle:</strong> its centre, then a point on its edge.</li></ul><p>Lines, areas and circles show their length, area and centre point as you draw, and can be written on the map and copied. Click one on the map to change or delete it. Press Escape to cancel drawing.</p><p>They appear in PDF reports, videos and interactive map files.</p></div>
+          <label class="tool-check"><input type="checkbox" id="anno-show" checked> Show on map</label>
+          <div class="tool-row" id="anno-add-row" role="group" aria-labelledby="anno-add-lbl">
+            <span class="anno-add-lbl" id="anno-add-lbl">Add</span>
+            <button type="button" class="btn btn-sm" id="anno-add-label" aria-pressed="false" aria-label="Add a label">Label</button>
+            <button type="button" class="btn btn-sm" id="anno-add-arrow" aria-pressed="false" aria-label="Add an arrow">Arrow</button>
+            <button type="button" class="btn btn-sm" id="anno-add-area" aria-pressed="false" aria-label="Add an area">Area</button>
+            <button type="button" class="btn btn-sm" id="anno-add-line" aria-pressed="false" aria-label="Measure a line">Line</button>
+            <button type="button" class="btn btn-sm" id="anno-add-circle" aria-pressed="false" aria-label="Add a circle">Circle</button>
           </div>
           <p class="anno-picking" id="anno-hint" hidden></p>
           <p class="anno-readout" id="anno-readout" hidden></p>
@@ -278,14 +275,14 @@
           </div>
           <ul class="anno-list" id="anno-list"></ul>
           <div class="tool-row" id="anno-actions" hidden>
-            <button type="button" class="btn btn-sm" id="anno-zoom">Zoom to annotations</button>
+            <button type="button" class="btn btn-sm" id="anno-zoom">Zoom to</button>
             <button type="button" class="btn btn-sm btn-ghost-danger" id="anno-clear">Remove all</button>
           </div>
         </div>
       </details>
       <div id="empty-state" class="empty-state">
         <p><strong>No data yet.</strong></p>
-        <p>Upload a CSV file or paste rows of latitude and longitude, with dates and times if you have them.</p>
+        <p>Upload a file or paste coordinates.</p>
         <button type="button" class="btn btn-primary" id="btn-add-empty">Add data</button>
         <button type="button" class="btn btn-link" id="btn-sample">Try sample data</button>
         <button type="button" class="btn btn-link" id="btn-sample-cell" hidden>Try cell site sample <span class="badge-preview">Preview</span></button>
@@ -293,12 +290,12 @@
       <ul id="dataset-list" class="dataset-list" aria-label="Loaded datasets"></ul>
 
       <section class="storage-box" id="storage-box" aria-labelledby="storage-title">
-        <h3 id="storage-title" class="storage-title">Keep your work safe</h3>
+        <div class="with-info storage-head"><h3 id="storage-title" class="storage-title">Keep your work safe</h3> <button type="button" class="info-btn" popovertarget="info-storage" aria-label="About Keep your work safe">i</button></div><div popover id="info-storage" class="info-pop" data-title="Keep your work safe"><p>Your data is kept in this browser on this device. If browsing data is cleared, it's gone.</p><p><em>Save project</em> backs it all up: datasets, styles, annotations and travel time areas. <em>Open project</em> carries on from it here or on another computer.</p><p>If you remove a dataset by mistake, press <em>Undo</em> in the message that appears.</p></div>
         <p id="storage-status" class="storage-status"></p>
         <p id="storage-usage" class="storage-usage" hidden></p>
         <div class="storage-actions">
-          <button type="button" class="btn btn-sm" id="btn-save-project">Save project file</button>
-          <button type="button" class="btn btn-sm" id="btn-open-project">Open project file</button>
+          <button type="button" class="btn btn-sm" id="btn-save-project">Save project</button>
+          <button type="button" class="btn btn-sm" id="btn-open-project">Open project</button>
         </div>
         <input type="file" id="project-input" accept=".json,application/json" hidden>
       </section>
@@ -322,7 +319,7 @@
     </section>
 
     <section id="lasso-bar" class="lasso-bar" aria-label="Lasso selection" hidden>
-      <p id="lasso-draw-hint" class="lasso-hint">Draw round the points you want to split off into a new dataset. Map dragging is paused while the lasso is on; the zoom buttons still work. (You can also tick points in a dataset's Table.)</p>
+      <p id="lasso-draw-hint" class="lasso-hint">Draw round the points to split off. <button type="button" class="info-btn" popovertarget="info-lasso" aria-label="About Lasso">i</button></p><div popover id="info-lasso" class="info-pop" data-title="Lasso"><p>Draw round the points you want to split off into a new dataset, with its own colour and marker.</p><p>Map dragging is paused while the lasso is on; the zoom buttons still work.</p><p>You can also tick points in a dataset's <em>Table</em>.</p></div>
       <div id="lasso-result" class="lasso-result" hidden>
         <p id="lasso-count" class="lasso-count"></p>
         <div class="field" id="lasso-ds-field" hidden>
@@ -413,15 +410,15 @@
             <input type="file" id="file-input" multiple accept=".csv,.tsv,.txt,.json,.geojson,.gpx,.kml,text/csv,text/plain,application/json,application/geo+json">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="40" height="40"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="dz-title">Choose files or drag them here</span>
-            <span class="muted">CSV, TSV, TXT, GeoJSON, GPX or KML. You can pick several files; each becomes its own dataset.</span>
+            <span class="muted">CSV, TSV, TXT, GeoJSON, GPX or KML</span>
           </label>
-          <p class="hint" id="cell-sample-row" hidden>Want to see cell site mapping first? <button type="button" class="link-btn" id="btn-sample-cell-dlg">Try the cell site sample</button> <span class="badge-preview">Preview</span></p>
+          <p class="hint import-info">Several files? Each becomes its own dataset. <button type="button" class="info-btn" popovertarget="info-formats" aria-label="About files and formats">i</button></p><div popover id="info-formats" class="info-pop" data-title="Files and formats"><p>Pick or drop several files at once; each becomes its own dataset.</p><ul><li>Decimal degrees: <code>51.5007, -0.1246</code></li><li>Degrees, minutes, seconds: <code>51°30'02"N 0°07'29"W</code></li><li>Degrees and decimal minutes: <code>51 30.04N, 0 07.48W</code></li><li>WKT points: <code>POINT(-0.1246 51.5007)</code></li><li>Dates such as <code>2024-03-05T09:15:00Z</code>, <code>05/03/2024 09:15</code> or <code>5 Mar 2024 09:15</code>, Unix timestamps and Excel date numbers</li></ul><p>When pasting, column headings are optional. Commas, tabs and semicolons all work.</p></div>
+          <p class="hint" id="cell-sample-row" hidden><button type="button" class="link-btn" id="btn-sample-cell-dlg">Try the cell site sample</button> <span class="badge-preview">Preview</span></p>
         </div>
 
         <div role="tabpanel" id="pane-paste" aria-labelledby="tab-paste" class="tabpanel" hidden>
-          <label for="paste-input" class="field-label">Paste rows from a spreadsheet, CSV text or a list of coordinates</label>
+          <label for="paste-input" class="field-label">Paste rows or coordinates</label>
           <textarea id="paste-input" rows="10" spellcheck="false" placeholder="Latitude, Longitude, Date, Time&#10;51.5007, -0.1246, 05/03/2024, 09:15&#10;51.5033, -0.1196, 05/03/2024, 09:40&#10;&#10;or simply:&#10;51.5007, -0.1246&#10;51°30'12&quot;N 0°07'10&quot;W"></textarea>
-          <p class="hint">Column headings are optional. Commas, tabs and semicolons all work.</p>
           <div class="row-actions">
             <button type="button" class="btn btn-primary" id="btn-use-paste">Continue</button>
           </div>
@@ -438,14 +435,13 @@
         </div>
 
         <fieldset class="group" id="imp-columns">
-          <legend>Which columns hold what?</legend>
-          <p class="hint">We've guessed for you. Check the preview below and change anything that looks wrong.</p>
+          <legend class="with-info">Columns <button type="button" class="info-btn" popovertarget="info-columns" aria-label="About Columns">i</button></legend><div popover id="info-columns" class="info-pop" data-title="Columns"><p>We've guessed which columns hold the coordinates, dates and times. Check the preview below and change anything that looks wrong.</p><p><em>Split by</em> a column such as Vehicle or Device gives each one its own dataset, marker and colour.</p><p>Times that say their zone (such as <code>Z</code> or <code>+01:00</code>) are used exactly as written. For the rest, choose where they were recorded so they line up with your other data.</p></div>
 
           <div class="field">
             <span class="field-label" id="lbl-coordmode">Coordinates are in</span>
             <div class="seg" role="radiogroup" aria-labelledby="lbl-coordmode">
-              <label><input type="radio" name="coordmode" value="separate" checked> Two columns (latitude and longitude)</label>
-              <label><input type="radio" name="coordmode" value="combined"> One column (e.g. "51.5, -0.12")</label>
+              <label><input type="radio" name="coordmode" value="separate" checked> Latitude and longitude columns</label>
+              <label><input type="radio" name="coordmode" value="combined"> One column</label>
             </div>
           </div>
           <div class="grid-2" data-show="separate">
@@ -455,7 +451,7 @@
           <div class="grid-2" data-show="combined" hidden>
             <div class="field"><label for="imp-coords" class="field-label">Coordinates column</label><select id="imp-coords"></select></div>
             <div class="field"><label for="imp-order" class="field-label">Order inside the column</label>
-              <select id="imp-order"><option value="latlon">Latitude first, then longitude</option><option value="lonlat">Longitude first, then latitude</option></select>
+              <select id="imp-order"><option value="latlon">Latitude, longitude</option><option value="lonlat">Longitude, latitude</option></select>
             </div>
           </div>
 
@@ -463,7 +459,7 @@
             <span class="field-label" id="lbl-timemode">Date and time</span>
             <div class="seg" role="radiogroup" aria-labelledby="lbl-timemode">
               <label><input type="radio" name="timemode" value="single" checked> One column</label>
-              <label><input type="radio" name="timemode" value="split"> Separate date and time columns</label>
+              <label><input type="radio" name="timemode" value="split"> Separate date and time</label>
               <label><input type="radio" name="timemode" value="none"> No dates</label>
             </div>
           </div>
@@ -482,20 +478,20 @@
         </fieldset>
 
         <div class="field" id="imp-split-field" hidden>
-          <label for="imp-split" class="field-label">Split into separate datasets by <span class="muted">(optional)</span></label>
+          <label for="imp-split" class="field-label">Split by <span class="muted">(optional)</span></label>
           <select id="imp-split"></select>
           <p class="hint" id="imp-split-hint"></p>
         </div>
 
         <div class="field" id="imp-tz-field">
-          <label for="imp-tz" class="field-label">Time zone of these dates and times</label>
+          <label for="imp-tz" class="field-label">Time zone</label>
           <select id="imp-tz"></select>
           <p class="hint" id="imp-tz-hint"></p>
         </div>
 
         <div id="imp-status" class="status-box" role="status" aria-live="polite"></div>
         <details id="imp-skipped" class="skipped" hidden>
-          <summary>Show rows that will be skipped</summary>
+          <summary>Rows to be skipped</summary>
           <ul id="imp-skipped-list"></ul>
         </details>
 
@@ -539,9 +535,8 @@
           <input type="text" id="set-name" autocomplete="off">
         </div>
         <div class="field" id="set-tz-field">
-          <label for="set-tz" class="field-label">These times were recorded in</label>
+          <span class="with-info"><label for="set-tz" class="field-label">Recorded in time zone</label> <button type="button" class="info-btn" popovertarget="info-set-tz" aria-label="About the time zone">i</button></span><div popover id="info-set-tz" class="info-pop" data-title="Time zone"><p>Change this if the times look hours out. Times that already said which zone they were in won't change.</p></div>
           <select id="set-tz"></select>
-          <p class="hint">Change this if the times look hours out. Times that already said which time zone they were in won't change.</p>
         </div>
         <div id="set-style"></div>
         <fieldset class="group" id="set-cell-group" hidden>
@@ -612,7 +607,7 @@
         <div class="field">
           <label for="pt-time" class="field-label">Date and time <span class="muted" id="pt-zone"></span></label>
           <input type="text" id="pt-time" autocomplete="off" aria-describedby="pt-time-hint pt-time-err" placeholder="e.g. 2024-03-14 08:15:00">
-          <p class="hint" id="pt-time-hint">Leave empty if the point has no date or time.</p>
+          <p class="hint" id="pt-time-hint">Optional</p>
           <p class="field-error" id="pt-time-err" hidden></p>
         </div>
         <div class="grid-2">
@@ -648,10 +643,9 @@
       <div class="dialog-body">
         <p id="split-summary"></p>
         <div class="field">
-          <label for="split-name" class="field-label">Name of the new dataset</label>
+          <label for="split-name" class="field-label">New dataset name</label>
           <input type="text" id="split-name" autocomplete="off" maxlength="200">
         </div>
-        <p class="hint">The new dataset gets its own colour and marker shape. You can change them afterwards with its Style button.</p>
       </div>
       <footer class="dialog-foot">
         <span class="spacer"></span>
@@ -730,10 +724,9 @@
       </header>
       <div class="dialog-body">
         <div class="field">
-          <label for="anno-text" class="field-label">Words on the map <span class="muted" id="anno-text-opt" hidden>(optional)</span></label>
-          <input type="text" id="anno-text" maxlength="120" autocomplete="off" aria-describedby="anno-text-hint" placeholder="e.g. Gate left open">
+          <label for="anno-text" class="field-label">Text <span class="muted" id="anno-text-opt" hidden>(optional)</span></label>
+          <input type="text" id="anno-text" maxlength="120" autocomplete="off" placeholder="e.g. Gate left open">
           <p class="field-error" id="anno-text-err" hidden>Type the words for this label.</p>
-          <p class="hint" id="anno-text-hint">Keep it short so it reads on the map.</p>
         </div>
         <div class="field">
           <span class="field-label" id="anno-colour-lbl">Colour</span>
@@ -743,8 +736,8 @@
           <h3 class="field-label" id="anno-measure-lbl">Measurements</h3>
           <dl class="anno-figures" id="anno-figures"></dl>
           <p class="field-error" id="anno-measure-warn" hidden></p>
-          <label class="tool-check" id="anno-measure-show-row"><input type="checkbox" id="anno-measure-show" checked> Write the measurements on the map</label>
-          <button type="button" class="btn btn-sm" id="anno-copy">Copy measurements</button>
+          <label class="tool-check" id="anno-measure-show-row"><input type="checkbox" id="anno-measure-show" checked> Show on map</label>
+          <button type="button" class="btn btn-sm" id="anno-copy">Copy</button>
         </section>
       </div>
       <footer class="dialog-foot">
@@ -764,21 +757,21 @@
       </header>
       <div class="dialog-body">
         <fieldset class="choice-cards">
-          <legend class="field-label">What would you like to save?</legend>
+          <legend class="field-label">Save as</legend>
           <label class="choice-card">
             <input type="radio" name="exportkind" value="pdf" checked>
             <span class="choice-title">PDF report</span>
-            <span class="choice-desc">A map, a legend, a summary of each dataset and tables of the points. Good for sending to a client.</span>
+            <span class="choice-desc">Map, legend, summary and point tables.</span>
           </label>
           <label class="choice-card" id="choice-video">
             <input type="radio" name="exportkind" value="video">
             <span class="choice-title">Video of the replay</span>
-            <span class="choice-desc" id="video-desc">The routes moving over time, with the date and time on screen. Good for presentations.</span>
+            <span class="choice-desc" id="video-desc">Routes moving over time.</span>
           </label>
           <label class="choice-card">
             <input type="radio" name="exportkind" value="map">
             <span class="choice-title">Interactive map file</span>
-            <span class="choice-desc">One HTML file that opens in any browser: zoom, click points, view tables and play the replay. Nothing to install.</span>
+            <span class="choice-desc">One HTML file that opens in any browser.</span>
           </label>
         </fieldset>
 
@@ -788,7 +781,7 @@
         </div>
 
         <fieldset class="group brand-group">
-          <legend>Your branding</legend>
+          <legend class="with-info">Your branding <button type="button" class="info-btn" popovertarget="info-brand" aria-label="About Your branding">i</button></legend><div popover id="info-brand" class="info-pop" data-title="Your branding"><p>Your logo and organisation name go on PDF reports and videos, and are remembered in this browser for next time.</p><p>PNG, JPEG, SVG or WebP. A logo with a transparent background looks best. Any empty border around it is trimmed automatically; use the size sliders to make it bigger or smaller.</p></div>
           <div class="brand-row">
             <div class="brand-preview" id="brand-preview" aria-live="polite"><span class="muted">No logo</span></div>
             <div class="brand-buttons">
@@ -803,22 +796,21 @@
           </div>
           <div id="brand-sizing" class="brand-sizing" hidden>
             <div class="brand-size">
-              <label for="brand-pdf-size">Logo size on PDF reports <output id="brand-pdf-size-pct">100%</output></label>
+              <label for="brand-pdf-size">PDF logo size <output id="brand-pdf-size-pct">100%</output></label>
               <input type="range" id="brand-pdf-size" min="50" max="300" step="5" value="100" aria-describedby="brand-pdf-size-out">
               <canvas id="brand-pdf-preview" class="brand-mock" width="640" height="140" role="img" aria-label="Preview of the top of a PDF report with your logo"></canvas>
               <span id="brand-pdf-size-out" class="hint"></span>
             </div>
             <div class="brand-size">
-              <label for="brand-video-size">Logo size on videos <output id="brand-video-size-pct">100%</output></label>
+              <label for="brand-video-size">Video logo size <output id="brand-video-size-pct">100%</output></label>
               <input type="range" id="brand-video-size" min="50" max="300" step="5" value="100" aria-describedby="brand-video-size-out">
               <canvas id="brand-video-preview" class="brand-mock" width="640" height="220" role="img" aria-label="Preview of the top-right corner of a video with your logo"></canvas>
               <span id="brand-video-size-out" class="hint"></span>
             </div>
-            <label class="tool-check"><input type="checkbox" id="brand-panel"> White panel behind the logo on videos</label>
+            <label class="tool-check"><input type="checkbox" id="brand-panel"> White panel behind video logo</label>
             <button type="button" class="btn btn-sm" id="brand-reset-size">Reset sizes</button>
           </div>
-          <label class="tool-check"><input type="checkbox" id="brand-extras"> Add a scale bar and north arrow to the map</label>
-          <p class="hint">Shown on PDF reports and videos, and remembered in this browser for next time. PNG, JPEG, SVG or WebP; a logo with a transparent background looks best. Any empty border around it is trimmed automatically.</p>
+          <label class="tool-check"><input type="checkbox" id="brand-extras"> Scale bar and north arrow</label>
         </fieldset>
 
         <div data-kind="pdf">
@@ -838,7 +830,7 @@
             <div class="field checks">
               <span class="field-label">Include</span>
               <label><input type="checkbox" id="ex-tables" checked> Tables of all points</label>
-              <label><input type="checkbox" id="ex-extra"> Other columns from the data</label>
+              <label><input type="checkbox" id="ex-extra"> Other columns</label>
             </div>
           </div>
         </div>
@@ -872,13 +864,12 @@
         </div>
 
         <div class="field">
-          <span class="field-label" id="lbl-exview">Map area</span>
+          <span class="with-info"><span class="field-label" id="lbl-exview">Map area</span> <button type="button" class="info-btn" popovertarget="info-exview" aria-label="About Map area">i</button></span><div popover id="info-exview" class="info-pop" data-title="Map area"><p>The map area is fixed when you start. Moving the map on screen won't change the export.</p><p><em>Follow the route</em> (videos) glides the camera along with the moving markers.</p><p>Only datasets switched on in the side panel are included.</p></div>
           <div class="seg" role="radiogroup" aria-labelledby="lbl-exview">
             <label><input type="radio" name="exview" value="fit" checked> Fit all the data</label>
             <label><input type="radio" name="exview" value="current"> Current map view</label>
             <label data-kind="video" hidden><input type="radio" name="exview" value="follow"> Follow the route</label>
           </div>
-          <p class="hint" id="ex-view-hint">The map is fixed when you start. Moving the map on screen won't change the export.</p>
         </div>
         <div class="grid-2" id="ex-follow-opts" hidden>
           <div class="field">
@@ -894,7 +885,6 @@
             </select>
           </div>
         </div>
-        <p class="hint">Only datasets that are switched on in the side panel are included.</p>
 
         <div class="export-progress" id="ex-progress" hidden>
           <progress id="ex-bar" max="1" value="0"></progress>

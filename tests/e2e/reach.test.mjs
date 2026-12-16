@@ -71,7 +71,7 @@ test('driving 20% faster than usual: asks for the longer times, shades the map, 
   const panel = await page.locator('#rc-results').innerText();
   assert.match(panel, /Driving 20% faster than usual road speeds/);
   assert.match(panel, /Within 10 min[\s\S]*km²[\s\S]*Within 20 min/);
-  assert.match(panel, /areas for 12, 24 minutes at usual speeds/);
+  assert.match(panel, /Worked out as 12, 24 min at usual speeds/);
   assert.equal(await areaPaths(page), 2, 'both areas are drawn');
 
   // GeoJSON for other mapping software
@@ -195,7 +195,7 @@ test("problems are explained, and a rough estimate is offered when the service c
   await page.click('.rc-fallback');
   await waitForText(page.locator('#reach-summary'), /^30 min driving \(estimate\)$/);
   assert.equal(await page.locator('input[name=rc-method][value=estimate]').isChecked(), true);
-  assert.match(await page.locator('#rc-results').innerText(), /Rough estimate: 30 mph[\s\S]*× 0\.75/);
+  assert.match(await page.locator('#rc-results').innerText(), /Estimate: 30 mph, as the crow flies × 0\.75/);
   assert.match(await page.locator('#rc-results').innerText(), /up to 18\.0 km \(11\.2 mi\) away/);
   assert.deepEqual(page.errors, []);
 });

@@ -24,6 +24,7 @@ import { initFilterUi } from './filter-ui.js';
 import { initTimeBar } from './timebar.js';
 import { fillZoneSelect } from './style-controls.js';
 import { $, $$, download, toast } from './util.js';
+import { initInfo } from './info.js';
 
 // The Datasets panel redraws whenever datasets change anywhere in the app
 onChange(renderList);
@@ -37,6 +38,7 @@ $('#btn-add').addEventListener('click', () => openImport('file'));
 $('#btn-add-empty').addEventListener('click', () => openImport('file'));
 $('#btn-sample').addEventListener('click', loadSamples);
 $('#btn-fit').addEventListener('click', fitAll);
+initInfo();
 $('#btn-help').addEventListener('click', () => $('#dlg-help').showModal());
 $('#btn-replay').addEventListener('click', () => { if (replay.active) trackEvent('replay'); });
 if (FEATURES.cellSites) {

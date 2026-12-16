@@ -151,8 +151,8 @@ export function setupCellSites() {
   const sample = (c) => points.slice(0, 200).map((p) => p.props?.[c]);
   const guess = guessCellColumns(columns, sample);
   $('#imp-cell-prompt').innerHTML = guess.az
-    ? `<strong>This looks like it could be cell site data.</strong> We found an azimuth column (“${esc(guess.az)}”). Tick the box below to draw each antenna's coverage on the map.`
-    : "Does this data contain cell site (mast) information? If it does, tick the box below and choose the columns that hold the azimuth, beamwidth and radius.";
+    ? `<strong>Looks like cell site data</strong> (azimuth column “${esc(guess.az)}”). Tick below to draw coverage.`
+    : 'Cell site (mast) data? Tick below and choose the azimuth, beamwidth and radius columns.';
   // Never switched on for the user: they choose
   pending.cellCtl = renderCellControls($('#imp-cell'), 'imp', columns, { ...CELL_DEFAULTS, ...guess, on: false }, () => {}, points);
 }
@@ -327,10 +327,10 @@ export function updateSplitHint() {
   const key = $('#imp-split').value;
   const hint = $('#imp-split-hint');
   if (document.activeElement === $('#imp-split')) pending.splitTouched = true;
-  if (!key) { hint.textContent = 'Choose a column such as Vehicle or Device to give each one its own dataset, marker and colour.'; return; }
+  if (!key) { hint.textContent = 'e.g. Vehicle or Device: one dataset each.'; return; }
   const groups = groupBy(pending.result.points, key);
   const shown = groups.slice(0, 6).map(([v, pts]) => `${v} (${pts.length.toLocaleString()})`).join(', ');
-  hint.textContent = `This will make ${groups.length} datasets, each with its own colour: ${shown}${groups.length > 6 ? `, and ${groups.length - 6} more` : ''}.`;
+  hint.textContent = `${groups.length} datasets: ${shown}${groups.length > 6 ? `, and ${groups.length - 6} more` : ''}.`;
 }
 
 /** Explain whether the import time zone matters for this file. */
@@ -342,10 +342,10 @@ export function updateZoneHint() {
   field.hidden = timed === 0;
   sel.disabled = timed > 0 && explicit === timed;
   hint.textContent = explicit === timed
-    ? 'These times already say which time zone they\'re in (for example "Z" or "+01:00"), so they\'re used exactly as written.'
+    ? 'Already set in the data; used as written.'
     : explicit
-      ? `${explicit.toLocaleString()} of the times say which time zone they're in and are used as written. This setting is for the other ${(timed - explicit).toLocaleString()}.`
-      : 'These times don\'t say which time zone they\'re in. Choose where they were recorded so they line up with your other data.';
+      ? `Applies to ${(timed - explicit).toLocaleString()} times; ${explicit.toLocaleString()} already say their zone.`
+      : 'Where the times were recorded.';
 }
 
 $('#btn-import-go').addEventListener('click', () => {

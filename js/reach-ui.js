@@ -84,14 +84,13 @@ function showSpeed() {
   $('#rc-speed').setAttribute('aria-label', `${m.label} speed`);
   const both = (kmh) => `${formatSpeed(kmh, 'mph')} (${formatSpeed(kmh, 'kmh')})`;
   const est = s.method === 'estimate';
+  // Only what changes the answer; the rest is under the box's ⓘ
   let hint = '';
-  if (s.mode === 'walk') hint = `An everyday walking pace is about ${both(5)}; a brisk walk ${both(6.5)}, a jog about ${both(10)}.`;
-  else if (s.mode === 'cycle') hint = `An everyday cyclist rides at about ${both(18)}; a fast one ${both(28)}.`;
-  else if (s.carSpeed === 'roads') hint = est ? `A rough estimate assumes an average of ${both(estimateKmh(s))}.` : 'The usual speed for each kind of road, from its speed limit and type, with no traffic.';
-  else if (s.carSpeed === 'percent') hint = `20 is 20% faster than usual everywhere (e.g. 60 in a 50 limit); a minus number such as −30 is slower, as in heavy traffic.${est ? ` A rough estimate starts from an average of ${both(48)}, so this is ${both(estimateKmh(s))}.` : ''}`;
-  else hint = 'Every road, from side streets to motorways, is driven at this average speed.';
+  if (car && est && s.carSpeed !== 'fixed') hint = `Estimate uses ${both(estimateKmh(s))}.`;
+  else if (car && s.carSpeed === 'percent') hint = 'Minus for slower, e.g. −30.';
   $('#rc-speed-hint').textContent = hint;
-  $('#rc-minutes-hint').textContent = `Up to 4 times, e.g. 10, 20, 30, each with its own shade. The longest is ${longestMinutes(s)} minutes${est ? '' : timeFactor(s) !== 1 ? ' at this speed' : ''}.`;
+  $('#rc-speed-hint').hidden = !hint;
+  $('#rc-minutes-hint').textContent = `Up to 4 times, longest ${longestMinutes(s)} min.`;
 }
 
 function setError(msg, { offerEstimate = false } = {}) {
@@ -285,8 +284,8 @@ function list() {
     return `<li><span class="rc-swatch" style="--c:${color}" aria-hidden="true"></span><span class="rc-band">${esc(bandLabel(b.minutes))}</span><span class="rc-area">${esc(formatArea(bandArea(b)))}${extra}</span></li>`;
   }).join('');
   const how = r.method === 'estimate'
-    ? `Rough estimate: ${esc(formatSpeed(estimateKmh(r.settings), r.settings.unit))} for the time, as the crow flies, × ${DETOUR} for roads that wind about. Real areas follow the roads, so they're never this round.`
-    : `Following roads and paths (© OpenStreetMap contributors, worked out by Valhalla), with no traffic and no waiting at junctions.${timeFactor(r.settings) !== 1 ? ` Worked out as the areas for ${r.bands.map((b) => Math.round(b.minutes * timeFactor(r.settings) * 10) / 10).join(', ')} minutes at usual speeds.` : ''}`;
+    ? `Estimate: ${esc(formatSpeed(estimateKmh(r.settings), r.settings.unit))}, as the crow flies × ${DETOUR}.`
+    : `Roads: © OpenStreetMap contributors, via Valhalla. No traffic.${timeFactor(r.settings) !== 1 ? ` Worked out as ${r.bands.map((b) => Math.round(b.minutes * timeFactor(r.settings) * 10) / 10).join(', ')} min at usual speeds.` : ''}`;
   box.innerHTML = `<p class="rc-what">${esc(describe(r.settings))}</p><ul class="rc-list">${rows}</ul><p class="hint">${how}</p>`;
 }
 
@@ -336,9 +335,7 @@ function init() {
   $('#reach-box').hidden = false;
   if (!online()) {
     // Only rough estimates: no routing service is set up
-    $$('.rc-method, .rc-method-note').forEach((el) => { el.hidden = true; });
-    $$('.rc-method')[1].hidden = false;
-    $$('.rc-method-note')[1].hidden = false;
+    $$('.rc-method')[0].hidden = true;
   } else {
     $('#help-reach-privacy').hidden = false;
     try { $('#rc-service-host').textContent = new URL(REACH_SERVICE).host; } catch { $('#rc-service-host').textContent = REACH_SERVICE; }
