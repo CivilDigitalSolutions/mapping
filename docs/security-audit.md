@@ -68,7 +68,7 @@ Other libraries: Leaflet 1.9.4 (current, no known advisories), PapaParse 5.4.1 (
 - **XML files** are read with the browser's own parser, which doesn't fetch outside entities.
 - **Filenames** for downloads are cleaned.
 - **Prototype pollution:** a column named `__proto__` can't change how objects behave (tested).
-- **Privacy:** no data is ever sent anywhere. The only outside requests are map tiles (which reveal the map area being viewed to the tile service) and the anonymous visit counter.
+- **Privacy:** no data is ever sent anywhere. The only outside requests are map tiles (which reveal the map area being viewed to the tile service), the anonymous visit counter, and — only when someone asks for a travel time area that follows roads — the starting place and travel settings, sent to the routing service named in `REACH_SERVICE` (the panel says so beside the choice). The Content-Security-Policy's `connect-src` allows that one service and nothing else, and its answer is checked (shape, numbers, size) before anything is drawn.
 
 ## Data and logic findings (from user testing)
 

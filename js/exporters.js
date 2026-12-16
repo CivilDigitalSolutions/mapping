@@ -9,8 +9,9 @@
 import {
   makeCamera, fitCamera, fitZoom, boundsCenter, currentViewCamera, tileSource, tilesFor, preloadTiles,
   drawTiles, drawOverlays, drawLegend, drawTitleClock, drawProgress, drawAttribution, markerPng,
-  drawScaleBar, drawNorthArrow, drawBranding, loadImage,
+  drawScaleBar, drawNorthArrow, drawBranding, loadImage, drawReachKey,
 } from './capture.js';
+import { reachBounds, shownReach } from './reach.js';
 import { annoBounds, shownAnnotations } from './annotations.js';
 import { cellActive, cellSectors, cellSummary, sectorsExtent } from './cellsites.js';
 import { formatDateTime, formatDuration, formatDistance, displayTimeZone } from './dates.js';
@@ -31,6 +32,9 @@ function boundsOf(datasets) {
   // An annotation is no use cut off the edge of the picture
   const anno = annoBounds(shownAnnotations());
   if (anno) { b.extend(anno[0]); b.extend(anno[1]); }
+  // ...and nor are travel time areas
+  const areas = reachBounds(shownReach());
+  if (areas) { b.extend(areas[0]); b.extend(areas[1]); }
   return b;
 }
 
@@ -250,7 +254,8 @@ export async function recordVideo({ map, replay, datasets = [], opts, onProgress
         drawNorthArrow(ctx, W - 40 * u, 16 * u + (brandH ? brandH + 12 * u : 0) + 22 * u, u);
         drawScaleBar(ctx, cam, u, 26 * u);
       }
-      await drawLegend(ctx, legend, u, { bottom: 34 });
+      const legendH = await drawLegend(ctx, legend, u, { bottom: 34 });
+      drawReachKey(ctx, shownReach(), u, { bottom: 34 + legendH / u + 10 });
       drawAttribution(ctx, map, u, 6 * u);
       drawProgress(ctx, (t - min) / (max - min), color, u);
     };
@@ -397,7 +402,8 @@ export async function buildPdf({ map, replay, datasets, sequenceOf, opts, onProg
     const ctx = c.getContext('2d');
     drawTiles(ctx, cam, src);
     await drawOverlays(ctx, map, cam);
-    await drawLegend(ctx, datasets, scale * 1.1, { bottom: 26 });
+    const legendH = await drawLegend(ctx, datasets, scale * 1.1, { bottom: 26 });
+    drawReachKey(ctx, shownReach(), scale * 1.1, { bottom: 26 + legendH / (scale * 1.1) + 10 });
     if (opts.branding?.extras !== false) {
       drawNorthArrow(ctx, c.width - 34 * scale, 34 * scale, scale);
       drawScaleBar(ctx, cam, scale, 22 * scale);

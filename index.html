@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!-- Only the app's own scripts may run; map tiles and the visit counter are the only outside requests -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://*.goatcounter.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <!-- Only the app's own scripts may run. Outside requests: map tiles, the visit counter, and the routing service for travel time areas (only when asked) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://*.goatcounter.com; connect-src 'self' https://valhalla1.openstreetmap.de; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Data Mapper</title>
   <meta name="description" content="Overlay CSV or pasted coordinate data on a map, with time-ordered tracks and custom markers per dataset.">
@@ -178,6 +178,79 @@
             <button type="button" class="btn btn-sm" id="nb-clear">Clear</button>
           </div>
         </div>
+      </details>
+      <details class="tool-box" id="reach-box" hidden>
+        <summary>
+          <span class="tool-title">How far in…?</span>
+          <span class="tool-status" id="reach-summary">Travel time areas</span>
+        </summary>
+        <form class="tool-body" id="reach-form" novalidate>
+          <p class="hint">Shade everywhere someone could get to from a place in a given time, walking, cycling or driving, at the speed you choose.</p>
+          <div class="tool-row">
+            <button type="button" class="btn btn-sm" id="rc-pick" aria-pressed="false">Pick on the map</button>
+            <button type="button" class="btn btn-sm" id="rc-centre">Use the map centre</button>
+          </div>
+          <div class="tool-row">
+            <label for="rc-coords" class="sr-only">Coordinates of the starting place</label>
+            <input type="text" id="rc-coords" placeholder="or type coordinates, e.g. 51.5074, -0.1278" autocomplete="off" aria-describedby="rc-coords-err">
+            <button type="button" class="btn btn-sm" id="rc-coords-go">Go</button>
+          </div>
+          <p class="field-error" id="rc-coords-err" hidden></p>
+          <p class="rc-place" id="rc-place" hidden></p>
+          <fieldset class="tool-group">
+            <legend>Travelling by</legend>
+            <div class="tool-row rc-modes" role="radiogroup">
+              <label><input type="radio" name="rc-mode" value="walk"> Walking</label>
+              <label><input type="radio" name="rc-mode" value="cycle"> Cycling</label>
+              <label><input type="radio" name="rc-mode" value="car"> Driving</label>
+            </div>
+          </fieldset>
+          <fieldset class="tool-group">
+            <legend>Speed</legend>
+            <div class="tool-row" id="rc-car-speed-row">
+              <label class="sr-only" for="rc-car-speed">How fast the car goes</label>
+              <select id="rc-car-speed">
+                <option value="roads">Usual road speeds</option>
+                <option value="percent">Faster or slower than usual</option>
+                <option value="fixed">A steady average speed</option>
+              </select>
+            </div>
+            <div class="tool-row" id="rc-percent-row" hidden>
+              <label><input type="number" id="rc-percent" min="-75" max="200" step="5" inputmode="numeric"> % compared with usual road speeds</label>
+            </div>
+            <div class="tool-row" id="rc-speed-row">
+              <label>at <input type="number" id="rc-speed" min="1" max="250" step="any" inputmode="decimal"></label>
+              <label class="sr-only" for="rc-unit">Speed units</label>
+              <select id="rc-unit"><option value="mph">mph</option><option value="kmh">km/h</option></select>
+            </div>
+            <p class="hint" id="rc-speed-hint"></p>
+          </fieldset>
+          <div class="tool-row">
+            <label>within <input type="text" id="rc-minutes" inputmode="numeric" autocomplete="off" aria-describedby="rc-minutes-hint rc-error"> minutes</label>
+          </div>
+          <p class="hint" id="rc-minutes-hint">Up to 4 times, e.g. 10, 20, 30. Each gets its own shade.</p>
+          <fieldset class="tool-group">
+            <legend>Work it out</legend>
+            <label class="tool-check rc-method"><input type="radio" name="rc-method" value="roads"> Following roads and paths</label>
+            <p class="hint rc-method-note" id="rc-roads-note">Sends only the starting place and these settings to the free <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a> routing service at <span id="rc-service-host"></span>, which uses OpenStreetMap roads. None of your data is sent.</p>
+            <label class="tool-check rc-method"><input type="radio" name="rc-method" value="estimate"> Rough estimate (nothing sent)</label>
+            <p class="hint rc-method-note">A circle from the speed and the time, as the crow flies, allowing for roads that wind about. Works offline.</p>
+          </fieldset>
+          <p class="field-error" id="rc-error" hidden></p>
+          <div class="tool-row">
+            <button type="submit" class="btn btn-sm btn-primary" id="rc-go">Show travel areas</button>
+          </div>
+          <p class="rc-busy" id="rc-busy" hidden role="status"></p>
+          <div id="rc-results" class="rc-results" aria-live="polite"></div>
+          <div id="rc-actions" hidden>
+            <label class="tool-check"><input type="checkbox" id="rc-show" checked> Show travel areas on the map</label>
+            <div class="tool-row">
+              <button type="button" class="btn btn-sm" id="rc-zoom">Zoom to areas</button>
+              <button type="button" class="btn btn-sm" id="rc-geojson">Save as GeoJSON</button>
+              <button type="button" class="btn btn-sm" id="rc-clear">Clear</button>
+            </div>
+          </div>
+        </form>
       </details>
       <details class="tool-box" id="anno-box" hidden>
         <summary>

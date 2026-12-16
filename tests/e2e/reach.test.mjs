@@ -1,0 +1,231 @@
+// "How far in…?": travel time areas following roads (with a stand-in routing
+// service, so the tests never touch the internet) and rough estimates.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { startServer, launch, openApp, loadSamples, waitForText, download, settle } from './helpers.mjs';
+
+let server, browser;
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser.close(); await server.close(); });
+
+const SERVICE = /valhalla1\.openstreetmap\.de\/isochrone/;
+
+/** A square either side of a point, as GeoJSON [lon, lat] corners (closed). */
+const square = (lat, lon, d) => [[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]];
+
+/**
+ * Answer like Valhalla does: one Polygon per time asked for, bigger for longer
+ * times. Every request is kept in `asked` so the test can see what was sent.
+ */
+async function standInService(page, { answer } = {}) {
+  const asked = [];
+  await page.context().route(SERVICE, (r) => {
+    const req = JSON.parse(new URL(r.request().url()).searchParams.get('json'));
+    asked.push(req);
+    if (answer) { answer(r, req); return; }
+    const { lat, lon } = req.locations[0];
+    const features = [...req.contours].reverse().map((c) => ({
+      type: 'Feature',
+      properties: { contour: c.time, metric: 'time' },
+      geometry: { type: 'Polygon', coordinates: [square(lat, lon, c.time / 1000)] },
+    }));
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ type: 'FeatureCollection', features }) });
+  });
+  return asked;
+}
+
+async function openBox(page) {
+  if (!(await page.locator('#reach-box').evaluate((d) => d.open))) await page.click('#reach-box > summary');
+}
+
+const areaPaths = (page) => page.locator('.leaflet-dmReach-pane path').count();
+
+test('driving 20% faster than usual: asks for the longer times, shades the map, saves GeoJSON and survives a reload', async () => {
+  const page = await openApp(browser, server);
+  const asked = await standInService(page);
+  await loadSamples(page);
+  await openBox(page);
+  assert.equal(await page.locator('input[name=rc-mode][value=car]').isChecked(), true, 'driving is the default');
+
+  await page.selectOption('#rc-car-speed', 'percent');
+  assert.ok(await page.locator('#rc-percent-row').isVisible());
+  assert.ok(await page.locator('#rc-speed-row').isHidden(), 'no speed box at road speeds');
+  await page.fill('#rc-percent', '20');
+  await page.fill('#rc-minutes', '10, 20');
+  await page.fill('#rc-coords', '51.5074, -0.1278');
+  await page.click('#rc-coords-go');
+
+  await waitForText(page.locator('#reach-summary'), /^10, 20 min driving$/);
+  assert.equal(asked.length, 1, 'one request');
+  assert.equal(asked[0].costing, 'auto');
+  assert.deepEqual(asked[0].contours, [{ time: 12 }, { time: 24 }], '20% faster: as far as 12 and 24 minutes usually get you');
+  assert.deepEqual(asked[0].locations, [{ lat: 51.5074, lon: -0.1278 }], 'only the starting place is sent');
+
+  const panel = await page.locator('#rc-results').innerText();
+  assert.match(panel, /Driving 20% faster than usual road speeds/);
+  assert.match(panel, /Within 10 min[\s\S]*km²[\s\S]*Within 20 min/);
+  assert.match(panel, /areas for 12, 24 minutes at usual speeds/);
+  assert.equal(await areaPaths(page), 2, 'both areas are drawn');
+
+  // GeoJSON for other mapping software
+  await page.locator('#rc-actions').scrollIntoViewIfNeeded();
+  const file = await download(page, () => page.click('#rc-geojson'));
+  assert.equal(file.name, 'travel-areas-car-10-20min.geojson');
+  const gj = JSON.parse(file.bytes.toString('utf8'));
+  assert.deepEqual(gj.features.map((f) => f.properties.minutes ?? 'start'), [10, 20, 'start']);
+  assert.equal(gj.features[0].properties.travel, 'Driving 20% faster than usual road speeds');
+
+  // Hide and show
+  await page.uncheck('#rc-show');
+  assert.equal(await areaPaths(page), 0);
+  await page.check('#rc-show');
+  assert.equal(await areaPaths(page), 2);
+
+  // The PDF draws them, with their own key, without errors
+  await page.click('#btn-export');
+  await page.fill('#ex-title', 'Travel areas');
+  const pdf = await download(page, () => page.click('#ex-go'));
+  assert.equal(pdf.bytes.subarray(0, 5).toString('latin1'), '%PDF-');
+  assert.ok(pdf.bytes.length > 40000);
+
+  // Kept between visits, settings included, without asking the service again
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#reach-summary')?.textContent.includes('min driving'));
+  assert.equal(await areaPaths(page), 2);
+  assert.equal(await page.inputValue('#rc-percent'), '20');
+  assert.equal(await page.inputValue('#rc-minutes'), '10, 20');
+  assert.equal(asked.length, 1);
+
+  // Clear takes everything away, and it stays away
+  await openBox(page);
+  await page.click('#rc-clear');
+  assert.equal(await areaPaths(page), 0);
+  assert.equal(await page.locator('#reach-summary').innerText(), 'Travel time areas');
+  assert.deepEqual(page.errors, []);
+});
+
+test('walking and cycling send their speed; a steady car speed is sent as a fixed speed', async () => {
+  const page = await openApp(browser, server, { locale: 'en-GB' });
+  const asked = await standInService(page);
+  await openBox(page);
+  await page.check('input[name=rc-mode][value=walk]');
+  assert.ok(await page.locator('#rc-car-speed-row').isHidden());
+  assert.equal(await page.inputValue('#rc-unit'), 'mph');
+  assert.equal(await page.inputValue('#rc-speed'), '3.1', '5 km/h shown in mph');
+  await page.fill('#rc-speed', '4');
+  await page.dispatchEvent('#rc-speed', 'change');
+  await page.fill('#rc-minutes', '15');
+  await page.click('#rc-centre');
+  await waitForText(page.locator('#reach-summary'), /^15 min walking$/);
+  assert.equal(asked[0].costing, 'pedestrian');
+  assert.ok(Math.abs(asked[0].costing_options.pedestrian.walking_speed - 6.4) < 0.05, '4 mph is 6.4 km/h');
+  assert.match(await page.locator('#rc-results').innerText(), /Walking at 4 mph/);
+
+  // Changing units shows the same speed in the new units
+  await page.selectOption('#rc-unit', 'kmh');
+  assert.equal(await page.inputValue('#rc-speed'), '6.4');
+
+  // Each way of travelling keeps its own speed
+  await page.check('input[name=rc-mode][value=cycle]');
+  assert.equal(await page.inputValue('#rc-speed'), '18');
+  await page.check('input[name=rc-mode][value=walk]');
+  assert.equal(await page.inputValue('#rc-speed'), '6.4');
+
+  await page.check('input[name=rc-mode][value=car]');
+  await page.selectOption('#rc-car-speed', 'fixed');
+  await page.selectOption('#rc-unit', 'mph');
+  await page.fill('#rc-speed', '70');
+  await page.click('#rc-go');
+  await waitForText(page.locator('#reach-summary'), /^15 min driving$/);
+  assert.deepEqual(asked[1].costing_options, { auto: { fixed_speed: 113 } });
+  assert.match(await page.locator('#rc-results').innerText(), /Driving at a steady 70 mph/);
+  assert.deepEqual(page.errors, []);
+});
+
+test("problems are explained, and a rough estimate is offered when the service can't be reached", async () => {
+  const page = await openApp(browser, server);
+  let mode = 'no-roads';
+  const asked = await standInService(page, {
+    answer: (r) => {
+      if (mode === 'down') { r.abort(); return; }
+      r.fulfill({ status: 400, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error_code: 171, error: 'No suitable edges near location', status_code: 400 }) });
+    },
+  });
+  await openBox(page);
+
+  // Nothing is asked until there is somewhere to start from, and the times make sense
+  await page.click('#rc-go');
+  assert.match(await page.locator('#rc-error').innerText(), /Choose a starting place first/);
+  await page.fill('#rc-minutes', '10, soon');
+  await page.fill('#rc-coords', '50.0, -30.0');
+  await page.click('#rc-coords-go');
+  assert.match(await page.locator('#rc-error').innerText(), /"soon" isn't a whole number/);
+  await page.fill('#rc-minutes', '150');
+  await page.click('#rc-go');
+  assert.match(await page.locator('#rc-error').innerText(), /longest time is 120 minutes/);
+  assert.equal(asked.length, 0);
+
+  // In the middle of the Atlantic there are no roads
+  await page.fill('#rc-minutes', '30');
+  await page.click('#rc-go');
+  await waitForText(page.locator('#rc-error'), /no roads or paths near that place/);
+
+  // The service is down: say so, and offer an estimate instead
+  mode = 'down';
+  await page.click('#rc-go');
+  await waitForText(page.locator('#rc-error'), /couldn't be reached/);
+  await page.click('.rc-fallback');
+  await waitForText(page.locator('#reach-summary'), /^30 min driving \(estimate\)$/);
+  assert.equal(await page.locator('input[name=rc-method][value=estimate]').isChecked(), true);
+  assert.match(await page.locator('#rc-results').innerText(), /Rough estimate: 30 mph[\s\S]*× 0\.75/);
+  assert.match(await page.locator('#rc-results').innerText(), /up to 18\.0 km \(11\.2 mi\) away/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a rough estimate sends nothing, and moving the start works it out again', async () => {
+  const page = await openApp(browser, server);
+  const asked = await standInService(page);
+  const outside = [];
+  page.on('request', (r) => { if (!r.url().startsWith(server.url) && !/tile\.openstreetmap/.test(r.url())) outside.push(r.url()); });
+  await openBox(page);
+  await page.check('input[name=rc-method][value=estimate]');
+  await page.check('input[name=rc-mode][value=cycle]');
+  await page.fill('#rc-minutes', '20, 40');
+  await page.fill('#rc-coords', '53.4808, -2.2426');
+  await page.click('#rc-coords-go');
+  await waitForText(page.locator('#reach-summary'), /^20, 40 min cycling \(estimate\)$/);
+  assert.equal(await areaPaths(page), 2);
+
+  // Drag the starting place: worked out again from the new place
+  const before = await page.evaluate(() => JSON.stringify(document.querySelector('#rc-place').textContent));
+  const start = page.locator('.rc-start');
+  const box = await start.boundingBox();
+  await page.mouse.move(box.x + 9, box.y + 9);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 80, box.y + 40, { steps: 5 });
+  await page.mouse.up();
+  await settle(page);
+  assert.notEqual(await page.evaluate(() => JSON.stringify(document.querySelector('#rc-place').textContent)), before);
+  assert.equal(await areaPaths(page), 2);
+
+  assert.equal(asked.length, 0, 'the routing service was never asked');
+  assert.deepEqual(outside.filter((u) => !/goatcounter/.test(u)), []);
+  assert.deepEqual(page.errors, []);
+});
+
+test('can be switched off with ?reach=0', async () => {
+  const page = await openApp(browser, server, { query: '?reach=0' });
+  assert.ok(await page.locator('#reach-box').isHidden());
+  const back = await openApp(browser, server, { query: '?reach=1' });
+  assert.ok(await back.locator('#reach-box').isVisible());
+});
+
+test('the security policy lets the app reach only the routing service it is set up for', async () => {
+  const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const csp = html.match(/connect-src ([^;]+);/)[1].trim();
+  assert.equal(csp, "'self' https://valhalla1.openstreetmap.de");
+  const config = fs.readFileSync(new URL('../../js/config.js', import.meta.url), 'utf8');
+  assert.match(config, /REACH_SERVICE = 'https:\/\/valhalla1\.openstreetmap\.de'/, 'config.js and the policy name the same service');
+});

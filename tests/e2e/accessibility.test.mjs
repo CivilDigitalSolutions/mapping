@@ -23,6 +23,12 @@ for (const colorScheme of ['light', 'dark']) {
     await page.click('#btn-timebar');
     await page.locator('#timebar').waitFor({ state: 'visible' });
     assert.deepEqual(await violations(page), [], 'with the time bar on');
+    // "How far in…?" open, with rough estimate areas shown (nothing sent)
+    await page.click('#reach-box > summary');
+    await page.check('input[name=rc-method][value=estimate]');
+    await page.click('#rc-centre');
+    await page.locator('.rc-list').waitFor();
+    assert.deepEqual(await violations(page), [], 'travel time areas');
   });
 }
 

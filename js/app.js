@@ -11,6 +11,7 @@ import * as store from './store.js';
 import './export-ui.js'; // sets up the Export dialog (PDF / video / map file)
 import './nearby-ui.js'; // "Who was here?" in the Datasets panel
 import './annotations-ui.js'; // "Annotations" in the Datasets panel (preview)
+import { showSavedReach } from './reach-ui.js'; // "How far in…?" travel time areas in the Datasets panel
 import { loadAnnotations } from './annotations.js';
 import { showSavedAnnotations } from './annotations-ui.js';
 import { loadCellSample, loadSamples, openImport } from './import-flow.js';
@@ -73,6 +74,7 @@ $('#btn-sample-csv').addEventListener('click', () => download('sample-track.csv'
   }
   await loadAnnotations();
   showSavedAnnotations();
+  await showSavedReach();
   renderList();
   initFilterUi();
   initTimeBar();

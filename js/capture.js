@@ -12,6 +12,7 @@ import { markerSvg } from './icons.js';
 import { PointLayer } from './pointlayer.js';
 import { getScale, RAMP_STOPS } from './colour.js';
 import { metresPerPixel, metricScale, imperialScale } from './scalebar.js';
+import { BAND_COLOURS, bandLabel, resultTitle } from './reach.js';
 
 const CRS = L.CRS.EPSG3857;
 const TILE = 256;
@@ -198,8 +199,10 @@ export async function drawOverlays(ctx, map, cam) {
   const lines = [], polygons = [], arrows = [], markers = [], heads = [], pointLayers = [], events = [];
   // Annotations are kept apart so they can be drawn last, on top of the data they point at
   const annos = [];
+  const reachAreas = [], reachStarts = []; // travel time areas, underneath everything else
   map.eachLayer((l) => {
     if (l.dmAnno) annos.push(l);
+    else if (l.dmReach) (l.dmReach.start ? reachStarts : reachAreas).push(l);
     else if (l instanceof PointLayer) pointLayers.push(l);
     else if (l instanceof L.Polygon) polygons.push(l); // (a Polygon is also a Polyline, so it must be checked first)
     else if (l instanceof L.Polyline) lines.push(l);
@@ -213,6 +216,45 @@ export async function drawOverlays(ctx, map, cam) {
   });
   const pad = 60 * scale;
   const inView = (p) => p.x > -pad && p.y > -pad && p.x < cam.W * scale + pad && p.y < cam.H * scale + pad;
+
+  // Travel time areas: longest time first (the order they were added in), each one
+  // with its holes (places that can't be reached) left unshaded
+  for (const poly of reachAreas) {
+    const o = poly.dmStyle || poly.options;
+    const rings = poly.getLatLngs().map((ring) => ring.map((ll) => cam.toPoint(ll))).filter((r) => r.length >= 3);
+    if (!rings.length) continue;
+    const xs = rings[0].map((p) => p.x), ys = rings[0].map((p) => p.y);
+    if (Math.max(...xs) < 0 || Math.min(...xs) > cam.W * scale || Math.max(...ys) < 0 || Math.min(...ys) > cam.H * scale) continue;
+    ctx.save();
+    ctx.beginPath();
+    for (const r of rings) { r.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }); ctx.closePath(); }
+    ctx.globalAlpha = o.fillOpacity ?? 0.16;
+    ctx.fillStyle = o.fillColor || o.color;
+    ctx.fill('evenodd');
+    ctx.globalAlpha = o.opacity ?? 0.9;
+    ctx.strokeStyle = o.color;
+    ctx.lineWidth = (o.weight ?? 1.5) * scale;
+    ctx.lineJoin = 'round';
+    ctx.setLineDash(o.dashArray ? String(o.dashArray).split(/[ ,]+/).map((n) => Number(n) * scale) : []);
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (const m of reachStarts) {
+    const p = cam.toPoint(m.getLatLng());
+    if (!inView(p)) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#0b3d91';
+    ctx.shadowColor = 'rgba(0,0,0,.45)';
+    ctx.shadowBlur = 3 * scale;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 2.5 * scale;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Cell site sectors: filled shapes, underneath everything else
   for (const poly of polygons) {
@@ -463,6 +505,50 @@ export async function drawLegend(ctx, datasets, u, { x = 16, bottom = 36, maxRow
     ctx.textBaseline = 'middle';
     ctx.fillText(`and ${more} more dataset${more === 1 ? '' : 's'}`, left + pad + 26 * u, y + rowH / 2);
   }
+  ctx.restore();
+  return h;
+}
+
+/**
+ * A key for the travel time areas: what they show, then a shaded swatch for each
+ * time. Drawn bottom-left, `bottom` up from the bottom edge (above the datasets'
+ * legend). Returns its height, or 0 when there are no areas.
+ */
+export function drawReachKey(ctx, result, u, { x = 16, bottom = 36 } = {}) {
+  if (!result?.bands?.length) return 0;
+  const rowH = 22 * u, pad = 10 * u, sw = 22 * u;
+  ctx.save();
+  ctx.font = `600 ${13 * u}px ${FONT}`;
+  const title = truncate(ctx, resultTitle(result), 360 * u);
+  const labels = result.bands.map((b) => bandLabel(b.minutes));
+  const w = Math.max(ctx.measureText(title).width, ...labels.map((l) => ctx.measureText(l).width + sw + 10 * u)) + pad * 2;
+  const h = rowH * (labels.length + 1) + pad;
+  const left = x * u, top = ctx.canvas.height - bottom * u - h;
+  ctx.fillStyle = 'rgba(255,255,255,.93)';
+  ctx.shadowColor = 'rgba(0,0,0,.25)';
+  ctx.shadowBlur = 8 * u;
+  roundRect(ctx, left, top, w, h, 8 * u);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#16202b';
+  ctx.fillText(title, left + pad, top + pad * 0.6 + rowH / 2);
+  labels.forEach((label, k) => {
+    const cy = top + pad * 0.6 + rowH * (k + 1.5);
+    const color = BAND_COLOURS[k % BAND_COLOURS.length];
+    // The shade builds up towards the start, as on the map: each time is covered by every longer one
+    ctx.globalAlpha = Math.min(0.85, 0.16 * (labels.length - k) + 0.1);
+    ctx.fillStyle = color;
+    roundRect(ctx, left + pad, cy - 7 * u, sw, 14 * u, 3 * u);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5 * u;
+    ctx.stroke();
+    ctx.font = `${12 * u}px ${FONT}`;
+    ctx.fillStyle = '#16202b';
+    ctx.fillText(label, left + pad + sw + 10 * u, cy);
+  });
   ctx.restore();
   return h;
 }

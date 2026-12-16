@@ -59,9 +59,18 @@ export const GOATCOUNTER_CODE = 'civildigital';
 
 // Features that can be switched on or off. Add ?cellsites=0 to the address to hide cell sites in
 // this browser (it remembers), and ?cellsites=1 to show it again. Annotations work the same way
-// with ?annotations=1 / ?annotations=0. To change either for everyone, change the value in
-// FEATURE_DEFAULTS.
-export const FEATURE_DEFAULTS = { cellSites: true, annotations: true };
+// with ?annotations=1 / ?annotations=0, and travel time areas with ?reach=1 / ?reach=0. To change
+// any of them for everyone, change the value in FEATURE_DEFAULTS.
+export const FEATURE_DEFAULTS = { cellSites: true, annotations: true, reach: true };
+
+// Travel time areas ("How far in…?") that follow roads and paths are worked out by a Valhalla
+// routing service (https://valhalla.github.io/valhalla/). This is the free public one run by
+// FOSSGIS with OpenStreetMap data; it's fine for occasional use, but has no guarantee and limits
+// how often it can be asked. Only the starting place and the travel settings are ever sent.
+// If your organisation runs its own Valhalla, put its address here, and in connect-src in the
+// Content-Security-Policy at the top of index.html. Set it to '' to offer only rough estimates,
+// which are worked out in the browser and send nothing.
+export const REACH_SERVICE = 'https://valhalla1.openstreetmap.de';
 
 function featureOn(name, param) {
   try {
@@ -80,4 +89,6 @@ export const FEATURES = {
   cellSites: featureOn('cellSites', 'cellsites'),
   /** Annotations: labels, arrows and shaded areas you place on the map yourself. */
   annotations: featureOn('annotations', 'annotations'),
+  /** Travel time areas (isochrones): how far someone could walk, cycle or drive in a time. */
+  reach: featureOn('reach', 'reach'),
 };
