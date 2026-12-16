@@ -177,7 +177,7 @@ export async function buildInteractiveMap(datasets, opts) {
       <button type="button" class="v-btn" id="v-replay-open" aria-pressed="false">Replay</button>
       <button type="button" class="v-btn" id="v-fit">Fit all</button>
     </div>
-    <label class="v-field">Map background <select id="v-base"></select></label>
+    <label class="v-field">Background <select id="v-base"></select></label>
     <section aria-labelledby="v-list-title">
       <h2 id="v-list-title" class="v-sr">Datasets</h2>
       <ul class="v-list" id="v-list"></ul>
@@ -187,7 +187,13 @@ export async function buildInteractiveMap(datasets, opts) {
       <div id="v-reach"></div>
       <div id="v-anno"></div>
     </section>
-    <p class="v-foot">Made with Data Mapper. Click a marker for its details. The map background needs an internet connection; the data is stored in this file.</p>
+    <p class="v-foot">Made with Data Mapper <button type="button" class="v-info-btn" popovertarget="v-info" aria-label="About this map">i</button></p>
+    <div popover id="v-info" class="v-info-pop" role="dialog" aria-labelledby="v-info-title">
+      <div class="v-info-head"><h2 id="v-info-title">About this map</h2><button type="button" class="v-btn v-btn-sm" popovertarget="v-info" popovertargetaction="hide">Close</button></div>
+      <p>Click a marker for its details. <em>Table</em> lists a dataset's points; <em>Replay</em> plays the routes back over time.</p>
+      <p>The data is stored in this file. The map background needs an internet connection.</p>
+      <p id="v-info-reach" hidden></p>
+    </div>
   </aside>
   <main class="v-map-wrap">
     <h2 class="v-sr">Map</h2>
@@ -199,7 +205,7 @@ export async function buildInteractiveMap(datasets, opts) {
       <input type="range" id="v-slider" min="0" max="1000" value="0" aria-label="Replay time">
       <button type="button" class="v-btn v-btn-sm" id="v-replay-close">Close</button>
       <div class="v-replay-opts">
-        <label>Speed <select id="v-speed"><option value="60">Whole route in 1 minute</option><option value="30" selected>Whole route in 30 seconds</option><option value="15">Whole route in 15 seconds</option></select></label>
+        <label>Whole route in <select id="v-speed"><option value="60">1 min</option><option value="30" selected>30 s</option><option value="15">15 s</option></select></label>
       </div>
     </div>
   </main>

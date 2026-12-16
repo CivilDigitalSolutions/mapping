@@ -57,6 +57,12 @@ test('saves one self-contained HTML file that works on its own', async () => {
   // Times stay in the zone they were saved in (London), whatever the viewer's computer uses
   assert.match(await page.locator('#v-meta').innerText(), /Europe\/London/);
   assert.equal(await page.locator('.v-ds').count(), 3);
+  // The explanations are one click away rather than on screen
+  await page.click('.v-info-btn');
+  assert.equal(await page.locator('#v-info').evaluate((e) => e.matches(':popover-open')), true);
+  assert.match(await page.locator('#v-info').innerText(), /stored in this file/);
+  await page.click('#v-info button:has-text("Close")');
+  assert.equal(await page.locator('#v-info').evaluate((e) => e.matches(':popover-open')), false);
   assert.equal(await page.locator('.leaflet-marker-icon.v-marker').count(), 22);
   assert.match(await page.locator('.v-ds').first().innerText(), /Vehicle 1[\s\S]*10 points · 14 Mar 2024, 08:00:00 GMT – 14 Mar 2024, 09:04:00 GMT/);
 
@@ -115,7 +121,7 @@ test('the filter, colour by value and branding carry over; works on a phone', as
   await page.click('#v-toggle');
   await page.waitForFunction(() => document.getElementById('v-panel').getBoundingClientRect().left >= 0);
   assert.equal(await page.locator('#v-org').innerText(), 'Acme Surveys');
-  assert.match(await page.locator('#v-meta').innerText(), /Filtered to:/);
+  assert.match(await page.locator('#v-meta').innerText(), /Filtered: /);
   assert.match(await page.locator('.v-ds').first().innerText(), /5 points[\s\S]*Speed \(mph\)/);
   await page.click('#v-close');
   assert.deepEqual(page.errors, []);

@@ -175,7 +175,7 @@
   // ---------------------------------------------------------------- side panel
   $('#v-title').textContent = D.title || 'Map';
   document.title = D.title || 'Map';
-  $('#v-meta').textContent = `Saved ${fmtTime(D.saved)}. Times are shown in ${D.tz.replace(/_/g, ' ')} time.${D.filterText ? ` Filtered to: ${D.filterText}.` : ''}`;
+  $('#v-meta').textContent = `Saved ${fmtTime(D.saved)} · Times in ${D.tz.replace(/_/g, ' ')}${D.filterText ? ` · Filtered: ${D.filterText}` : ''}`;
   if (D.logo) $('#v-brand').innerHTML = `<img src="${esc(D.logo)}" alt="${esc(D.org || 'Logo')}">`;
   if (D.org) $('#v-org').textContent = D.org;
   const sel = $('#v-base');
@@ -233,6 +233,19 @@
       $('#v-anno-show').addEventListener('change', (e) => { if (e.target.checked) annoLayer.addTo(map); else map.removeLayer(annoLayer); });
       $('#v-anno-zoom').addEventListener('click', () => { map.fitBounds(annoLayer.getBounds(), { padding: [40, 40], maxZoom: 17 }); closePanelOnSmall(); });
     }
+  }
+  if (R) {
+    const why = $('#v-info-reach');
+    why.hidden = false;
+    why.textContent = R.estimate
+      ? 'Travel time areas are rough estimates: a circle from the speed and the time, as the crow flies, allowing for roads that wind about. Real areas follow the roads, so they are never this round.'
+      : 'Travel time areas follow roads and paths from OpenStreetMap (© OpenStreetMap contributors), worked out by Valhalla, with no traffic.';
+  }
+  // "About this map": for browsers without popovers, a plain toggle
+  if (!('popover' in HTMLElement.prototype)) {
+    const pop = $('#v-info');
+    pop.classList.add('is-fallback');
+    document.querySelectorAll('[popovertarget="v-info"]').forEach((b) => b.addEventListener('click', () => pop.classList.toggle('is-open')));
   }
   $('#v-fit').addEventListener('click', fitAll);
   const panel = $('#v-panel');

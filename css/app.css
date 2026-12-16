@@ -422,7 +422,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
 .rp-ends { display: flex; justify-content: space-between; gap: 1rem; font-size: .76rem; color: var(--ink-2); }
 .rp-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .45rem; font-size: .88rem; }
 .rp-options label { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
-.rp-options select { width: auto; min-height: 34px; padding: .2rem .4rem; font-size: .88rem; }
+.rp-options select { width: auto; min-height: 36px; padding: .35rem .6rem; font-size: .88rem; }
 .rp-check { font-weight: 400 !important; cursor: pointer; }
 
 /* Moving "head" marker */
@@ -550,7 +550,7 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 /* "Show times in" setting at the top of the Datasets panel */
 .tz-setting { display: flex; align-items: center; gap: .5rem; margin: -.25rem 0 .85rem; font-size: .88rem; }
 .tz-setting label { color: var(--ink-2); white-space: nowrap; }
-.tz-setting select { min-height: 34px; padding: .2rem .4rem; font-size: .88rem; min-width: 0; flex: 1; }
+.tz-setting select { min-height: 36px; padding: .35rem .6rem; font-size: .88rem; min-width: 0; flex: 1; }
 
 /* ------------------------------------------------------------------ keep your work safe */
 .storage-box {
@@ -603,11 +603,11 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 .tool-group legend { font-size: .82rem; font-weight: 600; color: var(--ink-2); padding: 0; margin-bottom: .25rem; }
 .tool-row { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: center; font-size: .85rem; }
 .tool-row label { display: inline-flex; align-items: center; gap: .35rem; }
-.tool-row input, .tool-row select { min-height: 34px; padding: .2rem .4rem; font: inherit; font-size: .85rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
-.tool-row input[type="datetime-local"] { width: 100%; max-width: 13.5rem; }
-.tool-row input[type="number"] { width: 5rem; }
+.tool-row input, .tool-row select { min-height: 36px; padding: .35rem .6rem; font: inherit; font-size: .85rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.tool-row input[type="datetime-local"] { width: 100%; max-width: 15rem; }
+.tool-row input[type="number"] { width: 5.75rem; }
 .tool-row input[type="text"] { flex: 1; min-width: 6rem; }
-.tool-row select { max-width: 100%; }
+.tool-row select { width: auto; max-width: 100%; }
 .tool-check { display: inline-flex; align-items: center; gap: .5rem; font-size: .88rem; cursor: pointer; }
 .tool-body .hint { margin: 0; font-size: .8rem; }
 .tool-body .btn { justify-self: start; }

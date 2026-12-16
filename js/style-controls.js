@@ -88,15 +88,15 @@ export function renderStyleControls(container, style, onChange, prefix, points =
       </div>
     </div>
     <div class="field checks">
-      <label><input type="checkbox" data-k="numbered" ${style.numbered ? 'checked' : ''}> Number the markers in order</label>
-      <label><input type="checkbox" data-k="showLine" ${style.showLine ? 'checked' : ''}> Join the points with a line</label>
+      <label><input type="checkbox" data-k="numbered" ${style.numbered ? 'checked' : ''}> Number markers</label>
+      <label><input type="checkbox" data-k="showLine" ${style.showLine ? 'checked' : ''}> Join with a line</label>
     </div>
     <div class="grid-3" data-line-opts>
       <div class="field">
         <label class="field-label" for="${prefix}-order">Join and number in</label>
         <select id="${prefix}-order" data-k="lineOrder">
-          <option value="time" ${style.lineOrder === 'time' ? 'selected' : ''}>Date &amp; time order</option>
-          <option value="file" ${style.lineOrder === 'file' ? 'selected' : ''}>Order in the file</option>
+          <option value="time" ${style.lineOrder === 'time' ? 'selected' : ''}>Time order</option>
+          <option value="file" ${style.lineOrder === 'file' ? 'selected' : ''}>File order</option>
         </select>
       </div>
       <div class="field">
