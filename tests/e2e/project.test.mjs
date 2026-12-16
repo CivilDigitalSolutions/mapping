@@ -18,14 +18,14 @@ test('backup reminder changes as you add data, save and edit', async () => {
   const status = () => page.locator('#storage-status').innerText();
   assert.match(await status(), /stays on this device/);
   await loadSamples(page);
-  assert.match(await status(), /only kept in this browser/);
+  assert.match(await status(), /Only kept in this browser/);
   assert.equal(await page.locator('#storage-box.is-warn').count(), 1);
   await download(page, () => page.click('#btn-save-project'));
-  assert.match(await status(), /Backed up to a project file just now/);
+  assert.match(await status(), /Saved just now/);
   assert.equal(await page.locator('#storage-box.is-warn').count(), 0);
   await page.locator('.ds-card').nth(2).locator('.switch').click();
-  await page.waitForFunction(() => /made changes since/.test(document.getElementById('storage-status').textContent));
-  await page.waitForFunction(() => /Using .* of the .* this browser allows/.test(document.getElementById('storage-usage').textContent));
+  await page.waitForFunction(() => /Changed since your last save/.test(document.getElementById('storage-status').textContent));
+  await page.waitForFunction(() => /Using .* of .*\./.test(document.getElementById('storage-usage').textContent));
 });
 
 test('a project file opens on another computer, and can be added or replace what is there', async () => {

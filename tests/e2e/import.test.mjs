@@ -82,7 +82,7 @@ test('time zones: chosen zone for plain times, ignored for times that state one'
 
   await pasteData(page, 'lat,lon,time\n51.5,-0.1,2024-03-14T09:00:00Z\n51.6,-0.2,2024-03-14T10:00:00Z');
   assert.ok(await page.locator('#imp-tz').isDisabled());
-  assert.match(await page.locator('#imp-tz-hint').innerText(), /already say which time zone/);
+  assert.match(await page.locator('#imp-tz-hint').innerText(), /Already set in the data/);
 });
 
 test('several files at once become several datasets', async () => {

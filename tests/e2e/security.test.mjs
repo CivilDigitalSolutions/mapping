@@ -132,5 +132,5 @@ test('Excel serial dates are exact to the second; one-time data offers no video'
   await finishImport(one, 1);
   await one.click('#btn-export');
   assert.ok(await one.locator('[name=exportkind][value=video]').isDisabled());
-  assert.match(await one.locator('#video-desc').innerText(), /at least two different dates or times/);
+  assert.match(await one.locator('#video-desc').innerText(), /at least two different times/);
 });

@@ -1,10 +1,12 @@
-// Project files: everything in the app (datasets, styles and time zones) in one
+// Project files: everything in the app (datasets, styles, time zones, annotations
+// and travel time areas) in one
 // JSON file that people can keep as a backup or open on another computer.
 
 import { cleanAnnotations } from './annotations.js';
 import { cleanCell } from './cellsites.js';
 import { isValidTimeZone } from './dates.js';
 import { SHAPE_KEYS } from './icons.js';
+import { cleanResult } from './reach.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const oneOf = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback);
@@ -48,7 +50,7 @@ export function looksLikeProjectText(text) {
   return text.trimStart().startsWith('{') && text.slice(0, 400).includes(`"${PROJECT_FORMAT}"`);
 }
 
-export function buildProject(datasets, prefs, annotations = []) {
+export function buildProject(datasets, prefs, annotations = [], reach = null) {
   return {
     format: PROJECT_FORMAT,
     version: PROJECT_VERSION,
@@ -57,6 +59,8 @@ export function buildProject(datasets, prefs, annotations = []) {
     displayTimeZone: prefs.displayTz || '',
     datasets,
     ...(annotations.length ? { annotations } : {}),
+    // The travel time areas as they were worked out, so opening the file never asks the routing service again
+    ...(reach ? { reach } : {}),
   };
 }
 
@@ -108,5 +112,7 @@ export function readProject(json, defaultStyle) {
     displayTimeZone: typeof json.displayTimeZone === 'string' ? json.displayTimeZone : null,
     // Labels, arrows and areas someone drew themselves; checked like everything else from a file
     annotations: cleanAnnotations(json.annotations),
+    // Travel time areas: checked like a saved result (a shape, numbers and size), or null
+    reach: cleanResult(json.reach),
   };
 }

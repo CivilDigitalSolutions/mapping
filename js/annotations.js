@@ -173,14 +173,14 @@ export function annoMeasure(a) {
     return out;
   }
   if (a.kind === 'circle') {
-    const diameter = formatLength(2 * a.radius), area = formatArea(circleArea(a.radius));
+    const diameter = formatLength(2 * a.radius), area = formatArea(circleArea(a.radius, a.at));
     out.centre = a.at;
     out.rows.push(
       { name: 'Centre', value: formatLatLon(a.at) },
       { name: 'Radius', value: formatLength(a.radius) },
       { name: 'Diameter', value: diameter },
       { name: 'Area', value: area },
-      { name: 'Circumference', value: formatLength(circleCircumference(a.radius)) },
+      { name: 'Circumference', value: formatLength(circleCircumference(a.radius, a.at)) },
     );
     out.brief = `Ø ${diameter} · ${area}`;
     out.tag = [`Ø ${diameter}`, area];

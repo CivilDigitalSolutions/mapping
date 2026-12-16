@@ -24,11 +24,11 @@ const OWNER = 'anno';
 
 /** How each kind is placed, and what to say while it is being placed. */
 const FLOW = {
-  label: { clicks: 1, hint: 'Click the spot you want to label. Press Escape to cancel.' },
-  arrow: { clicks: 2, hint: 'Click where the arrow should start, then where it should point. Press Escape to cancel.' },
-  line: { clicks: Infinity, min: 2, finish: 'Finish the line', hint: 'Click where the line starts, then each point along it, then press "Finish the line". Press Escape to cancel.' },
-  area: { clicks: Infinity, min: 3, finish: 'Finish the area', hint: 'Click each corner of the area, then press "Finish the area". Press Escape to cancel.' },
-  circle: { clicks: 2, hint: 'Click the centre of the circle, then a point on its edge. Press Escape to cancel.' },
+  label: { clicks: 1, hint: 'Click the spot to label. Esc cancels.' },
+  arrow: { clicks: 2, hint: 'Click the start, then where it points. Esc cancels.' },
+  line: { clicks: Infinity, min: 2, finish: 'Finish the line', hint: 'Click each point, then "Finish the line". Esc cancels.' },
+  area: { clicks: Infinity, min: 3, finish: 'Finish the area', hint: 'Click each corner, then "Finish the area". Esc cancels.' },
+  circle: { clicks: 2, hint: 'Click the centre, then the edge. Esc cancels.' },
 };
 
 let group = null;      // the drawn annotations
@@ -88,7 +88,7 @@ function drawGhost() {
 export function readoutFor(kind, pts) {
   if (kind === 'circle' && pts.length > 1) {
     const r = Math.min(MAX_CIRCLE_RADIUS, distance(pts[0], pts[1]));
-    return r > 0 ? `Radius ${formatLength(r)} · Area ${formatArea(circleArea(r))}` : '';
+    return r > 0 ? `Radius ${formatLength(r)} · Area ${formatArea(circleArea(r, pts[0]))}` : '';
   }
   if (kind === 'area' && pts.length > 2) {
     return ringCrosses(pts)
@@ -227,9 +227,6 @@ function openDialog({ kind, draft = null, existing = null }) {
   $('#anno-text').removeAttribute('aria-invalid');
   // An arrow or an area can speak for itself; a label is only words
   $('#anno-text-opt').hidden = kind === 'label';
-  $('#anno-text-hint').textContent = kind === 'label'
-    ? 'Keep it short so it reads on the map.'
-    : 'Keep it short so it reads on the map. Leave it empty for no words at all.';
   $('#anno-colours').innerHTML = colourRadios(colour);
   // What it measures, worked out from the shape as placed
   const shape = existing || cleanAnnotation(draft);

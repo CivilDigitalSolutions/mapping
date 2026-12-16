@@ -9,6 +9,10 @@ import { binColour, getScale, NO_VALUE, RAMP_CSS } from './colour.js';
 import { displayTimeZone } from './dates.js';
 import { anchorFor, markerSvg } from './icons.js';
 import { layers } from './state.js';
+import { shownAnnotations } from './annotations.js';
+import { annoParts } from './annotationlayer.js';
+import { BAND_COLOURS, BAND_FILL_OPACITY, bandArea, bandLabel, reachBounds, reachCredit, resultTitle, shownReach } from './reach.js';
+import { formatArea } from './measure.js';
 
 const ASSETS = ['vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'viewer/viewer.js', 'viewer/viewer.css'];
 
@@ -86,6 +90,43 @@ function datasetData(ds) {
   };
 }
 
+const r6 = (n) => +n.toFixed(6);
+const r6ll = (p) => [r6(p[0]), r6(p[1])];
+
+/**
+ * The annotations shown on the map, as the same ready-made shapes the app draws
+ * (see annoParts), in drawing order. The viewer only has to place them.
+ */
+function annotationData() {
+  return shownAnnotations().map((a) => annoParts(a).map((part) => ({
+    ...part,
+    ...(part.ring ? { ring: part.ring.map(r6ll) } : {}),
+    ...(part.points ? { points: part.points.map(r6ll) } : {}),
+    ...(part.at ? { at: r6ll(part.at) } : {}),
+  })));
+}
+
+/** The travel time areas shown on the map, with their key. */
+function reachData() {
+  const r = shownReach();
+  if (!r) return null;
+  const ring = (pts) => pts.map((p) => [r6(p.lat), r6(p.lon)]);
+  return {
+    title: resultTitle(r),
+    estimate: r.method === 'estimate',
+    credit: !!reachCredit(r), // areas that follow roads carry OpenStreetMap's credit (the viewer has the words)
+    start: [r6(r.place.lat), r6(r.place.lon)],
+    bounds: reachBounds(r),
+    fillOpacity: BAND_FILL_OPACITY,
+    bands: r.bands.map((b, k) => ({
+      label: bandLabel(b.minutes),
+      area: formatArea(bandArea(b)),
+      color: BAND_COLOURS[k % BAND_COLOURS.length],
+      polys: b.polys.map((poly) => poly.map(ring)),
+    })),
+  };
+}
+
 /**
  * Build the file. opts: { title, branding, basemap, view: null | { center, zoom }, filterText }
  * Returns a Blob (text/html).
@@ -105,6 +146,8 @@ export async function buildInteractiveMap(datasets, opts) {
       .map((b) => ({ id: b.id, name: b.name, url: b.url, options: b.options })),
     view: opts.view || null,
     datasets: datasets.map(datasetData),
+    annotations: annotationData(),
+    reach: reachData(),
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   const title = escHtml(data.title);
@@ -134,12 +177,23 @@ export async function buildInteractiveMap(datasets, opts) {
       <button type="button" class="v-btn" id="v-replay-open" aria-pressed="false">Replay</button>
       <button type="button" class="v-btn" id="v-fit">Fit all</button>
     </div>
-    <label class="v-field">Map background <select id="v-base"></select></label>
+    <label class="v-field">Background <select id="v-base"></select></label>
     <section aria-labelledby="v-list-title">
       <h2 id="v-list-title" class="v-sr">Datasets</h2>
       <ul class="v-list" id="v-list"></ul>
     </section>
-    <p class="v-foot">Made with Data Mapper. Click a marker for its details. The map background needs an internet connection; the data is stored in this file.</p>
+    <section class="v-extras" id="v-extras" aria-labelledby="v-extras-title" hidden>
+      <h2 id="v-extras-title" class="v-h2">Also on this map</h2>
+      <div id="v-reach"></div>
+      <div id="v-anno"></div>
+    </section>
+    <p class="v-foot">Made with Data Mapper <button type="button" class="v-info-btn" popovertarget="v-info" aria-label="About this map">i</button></p>
+    <div popover id="v-info" class="v-info-pop" role="dialog" aria-labelledby="v-info-title">
+      <div class="v-info-head"><h2 id="v-info-title">About this map</h2><button type="button" class="v-btn v-btn-sm" popovertarget="v-info" popovertargetaction="hide">Close</button></div>
+      <p>Click a marker for its details. <em>Table</em> lists a dataset's points; <em>Replay</em> plays the routes back over time.</p>
+      <p>The data is stored in this file. The map background needs an internet connection.</p>
+      <p id="v-info-reach" hidden></p>
+    </div>
   </aside>
   <main class="v-map-wrap">
     <h2 class="v-sr">Map</h2>
@@ -151,7 +205,7 @@ export async function buildInteractiveMap(datasets, opts) {
       <input type="range" id="v-slider" min="0" max="1000" value="0" aria-label="Replay time">
       <button type="button" class="v-btn v-btn-sm" id="v-replay-close">Close</button>
       <div class="v-replay-opts">
-        <label>Speed <select id="v-speed"><option value="60">Whole route in 1 minute</option><option value="30" selected>Whole route in 30 seconds</option><option value="15">Whole route in 15 seconds</option></select></label>
+        <label>Whole route in <select id="v-speed"><option value="60">1 min</option><option value="30" selected>30 s</option><option value="15">15 s</option></select></label>
       </div>
     </div>
   </main>

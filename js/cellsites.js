@@ -8,6 +8,7 @@
 // the signal is meant to reach.
 
 import { FEATURES } from './config.js';
+import { destination as groundPoint } from './measure.js';
 
 export const UNIT_METRES = { m: 1, km: 1000, mi: 1609.344 };
 
@@ -28,8 +29,6 @@ export const CELL_DEFAULTS = {
   defaultRadius: 1000, // in `unit`, used when a row has no radius
   unit: 'm',
 };
-
-const EARTH_RADIUS = 6371008.8;
 
 // ---------------------------------------------------------------- reading values
 
@@ -124,15 +123,10 @@ function clampRadius(m) {
   return Number.isFinite(m) && m > 0 ? Math.min(MAX_RADIUS_METRES, m) : null;
 }
 
-/** The point `metres` away from [lat, lon] in the direction of the compass bearing `deg`. */
+/** The point `metres` away from [lat, lon] in the direction of the compass bearing `deg` (on the WGS84 ellipsoid, like every other measurement). */
 export function destination(lat, lon, deg, metres) {
-  const rad = Math.PI / 180;
-  const d = metres / EARTH_RADIUS;
-  const b = deg * rad;
-  const p1 = lat * rad, l1 = lon * rad;
-  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
-  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
-  return [p2 / rad, ((l2 / rad + 540) % 360) - 180];
+  const p = groundPoint({ lat, lon }, deg, metres);
+  return [p.lat, ((p.lon + 540) % 360) - 180];
 }
 
 /**

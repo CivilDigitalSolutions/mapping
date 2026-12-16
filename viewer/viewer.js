@@ -25,6 +25,8 @@
   const canvas = L.canvas({ padding: 0.3 });
   map.createPane('dmSectors').style.zIndex = 405; // cell site sectors sit under the lines and markers
   map.createPane('dmLines').style.zIndex = 410;
+  map.createPane('dmReach').style.zIndex = 350; // travel time areas sit under everything else
+  map.createPane('dmAnno').style.zIndex = 646;  // annotations sit on top of the data they point at
 
   const iconCache = new Map();
   function iconFor(ds, colour, n) {
@@ -119,6 +121,39 @@
     }
   });
 
+  // ---------------------------------------------------------------- travel time areas
+  // Longest time first, so the shorter ones sit on top and the shading deepens towards the start
+  const R = D.reach;
+  // Areas that follow roads are made from OpenStreetMap data, so they carry its credit on any background
+  const REACH_CREDIT = 'Travel areas &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, routed by Valhalla';
+  let reachLayer = null;
+  if (R) {
+    const parts = [];
+    [...R.bands].reverse().forEach((b) => {
+      const style = { pane: 'dmReach', color: b.color, weight: 1.5, opacity: 0.9, fillColor: b.color, fillOpacity: R.fillOpacity, dashArray: R.estimate ? '6 5' : null, interactive: true, bubblingMouseEvents: true, attribution: R.credit === true ? REACH_CREDIT : null };
+      b.polys.forEach((poly) => parts.push(L.polygon(poly, style).bindTooltip(`${esc(b.label)} · ${esc(R.title)}`, { sticky: true })));
+    });
+    parts.push(L.circleMarker(R.start, { pane: 'dmReach', radius: 7, color: '#fff', weight: 2.5, fillColor: '#0b3d91', fillOpacity: 1 }).bindTooltip('Starting place for the travel time areas'));
+    reachLayer = L.featureGroup(parts).addTo(map);
+  }
+
+  // ---------------------------------------------------------------- annotations
+  // Ready-made shapes from the app, drawn in its order: outlines and lines, then arrowheads and words
+  let annoLayer = null;
+  const annoItems = D.annotations || [];
+  if (annoItems.length) {
+    const shapes = [], icons = [];
+    annoItems.forEach((parts) => parts.forEach((p) => {
+      if (p.icon) {
+        icons.push(L.marker(p.at, { pane: 'dmAnno', keyboard: false, interactive: false, title: p.tip, icon: L.divIcon({ className: p.icon.cls, html: p.icon.svg, iconSize: [p.icon.w, p.icon.h], iconAnchor: p.icon.anchor }) }));
+      } else {
+        const style = { ...p.style, pane: 'dmAnno' };
+        shapes.push((p.ring ? L.polygon(p.ring, style) : L.polyline(p.points, style)).bindTooltip(esc(p.tip), { sticky: true }));
+      }
+    }));
+    annoLayer = L.featureGroup([...shapes, ...icons]).addTo(map);
+  }
+
   const showSectors = (ds, on) => { if (ds.sectors) { if (on) ds.sectors.addTo(map); else map.removeLayer(ds.sectors); } };
   /** The corners of the area a dataset covers, including its cell sectors. */
   function extend(b, ds) {
@@ -130,6 +165,8 @@
   function fitAll() {
     const b = L.latLngBounds([]);
     D.datasets.forEach((ds) => { if (ds.visible) extend(b, ds); });
+    if (annoLayer && map.hasLayer(annoLayer)) b.extend(annoLayer.getBounds());
+    if (reachLayer && map.hasLayer(reachLayer)) b.extend(reachLayer.getBounds());
     if (b.isValid()) map.fitBounds(b, { padding: [40, 40], maxZoom: 16 });
   }
   if (D.view) map.setView(D.view.center, D.view.zoom); else fitAll();
@@ -138,7 +175,7 @@
   // ---------------------------------------------------------------- side panel
   $('#v-title').textContent = D.title || 'Map';
   document.title = D.title || 'Map';
-  $('#v-meta').textContent = `Saved ${fmtTime(D.saved)}. Times are shown in ${D.tz.replace(/_/g, ' ')} time.${D.filterText ? ` Filtered to: ${D.filterText}.` : ''}`;
+  $('#v-meta').textContent = `Saved ${fmtTime(D.saved)} · Times in ${D.tz.replace(/_/g, ' ')}${D.filterText ? ` · Filtered: ${D.filterText}` : ''}`;
   if (D.logo) $('#v-brand').innerHTML = `<img src="${esc(D.logo)}" alt="${esc(D.org || 'Logo')}">`;
   if (D.org) $('#v-org').textContent = D.org;
   const sel = $('#v-base');
@@ -174,6 +211,42 @@
     const t = e.target.closest('[data-table]');
     if (t) openTable(D.datasets[Number(t.dataset.table)]);
   });
+  // Travel time areas and annotations: a key, and a box to switch each one off
+  if (R || annoLayer) {
+    $('#v-extras').hidden = false;
+    if (R) {
+      $('#v-reach').innerHTML = `<div class="v-ds">
+        <label class="v-ds-row"><input type="checkbox" checked id="v-reach-show"><span class="v-ds-name">Travel time areas</span></label>
+        <div class="v-ds-meta">${esc(R.title)}</div>
+        <ul class="v-key">${R.bands.map((b) => `<li><span class="v-swatch" style="--c:${esc(b.color)}" aria-hidden="true"></span><span class="v-key-label">${esc(b.label)}</span><span class="v-ds-meta">${esc(b.area)}</span></li>`).join('')}</ul>
+        <div class="v-ds-actions"><button type="button" class="v-btn v-btn-sm" id="v-reach-zoom">Zoom to</button></div>
+      </div>`;
+      $('#v-reach-show').addEventListener('change', (e) => { if (e.target.checked) reachLayer.addTo(map); else map.removeLayer(reachLayer); });
+      $('#v-reach-zoom').addEventListener('click', () => { map.fitBounds(reachLayer.getBounds(), { padding: [40, 40], maxZoom: 16 }); closePanelOnSmall(); });
+    }
+    if (annoLayer) {
+      $('#v-anno').innerHTML = `<div class="v-ds">
+        <label class="v-ds-row"><input type="checkbox" checked id="v-anno-show"><span class="v-ds-name">Annotations</span></label>
+        <div class="v-ds-meta">${annoItems.length.toLocaleString()} annotation${annoItems.length === 1 ? '' : 's'}</div>
+        <div class="v-ds-actions"><button type="button" class="v-btn v-btn-sm" id="v-anno-zoom">Zoom to</button></div>
+      </div>`;
+      $('#v-anno-show').addEventListener('change', (e) => { if (e.target.checked) annoLayer.addTo(map); else map.removeLayer(annoLayer); });
+      $('#v-anno-zoom').addEventListener('click', () => { map.fitBounds(annoLayer.getBounds(), { padding: [40, 40], maxZoom: 17 }); closePanelOnSmall(); });
+    }
+  }
+  if (R) {
+    const why = $('#v-info-reach');
+    why.hidden = false;
+    why.textContent = R.estimate
+      ? 'Travel time areas are rough estimates: a circle from the speed and the time, as the crow flies, allowing for roads that wind about. Real areas follow the roads, so they are never this round.'
+      : 'Travel time areas follow roads and paths from OpenStreetMap (© OpenStreetMap contributors), worked out by Valhalla, with no traffic.';
+  }
+  // "About this map": for browsers without popovers, a plain toggle
+  if (!('popover' in HTMLElement.prototype)) {
+    const pop = $('#v-info');
+    pop.classList.add('is-fallback');
+    document.querySelectorAll('[popovertarget="v-info"]').forEach((b) => b.addEventListener('click', () => pop.classList.toggle('is-open')));
+  }
   $('#v-fit').addEventListener('click', fitAll);
   const panel = $('#v-panel');
   $('#v-toggle').addEventListener('click', () => {

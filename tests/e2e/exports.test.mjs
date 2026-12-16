@@ -79,7 +79,7 @@ test('videos are made faster than they play, as H.264 MP4', async () => {
   await loadSamples(page);
   await page.click('#btn-export');
   await page.check('[name=exportkind][value=video]');
-  assert.match(await page.locator('#video-speed-hint').innerText(), /faster than they play/);
+  assert.match(await page.locator('#video-speed-hint').innerText(), /faster than real time/);
   await page.selectOption('#ex-length', '30');
   const t0 = Date.now();
   const video = await download(page, () => page.click('#ex-go'), 60000);

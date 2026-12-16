@@ -422,7 +422,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width:
 .rp-ends { display: flex; justify-content: space-between; gap: 1rem; font-size: .76rem; color: var(--ink-2); }
 .rp-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .45rem; font-size: .88rem; }
 .rp-options label { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
-.rp-options select { width: auto; min-height: 34px; padding: .2rem .4rem; font-size: .88rem; }
+.rp-options select { width: auto; min-height: 36px; padding: .35rem .6rem; font-size: .88rem; }
 .rp-check { font-weight: 400 !important; cursor: pointer; }
 
 /* Moving "head" marker */
@@ -550,7 +550,7 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 /* "Show times in" setting at the top of the Datasets panel */
 .tz-setting { display: flex; align-items: center; gap: .5rem; margin: -.25rem 0 .85rem; font-size: .88rem; }
 .tz-setting label { color: var(--ink-2); white-space: nowrap; }
-.tz-setting select { min-height: 34px; padding: .2rem .4rem; font-size: .88rem; min-width: 0; flex: 1; }
+.tz-setting select { min-height: 36px; padding: .35rem .6rem; font-size: .88rem; min-width: 0; flex: 1; }
 
 /* ------------------------------------------------------------------ keep your work safe */
 .storage-box {
@@ -603,11 +603,11 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 .tool-group legend { font-size: .82rem; font-weight: 600; color: var(--ink-2); padding: 0; margin-bottom: .25rem; }
 .tool-row { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: center; font-size: .85rem; }
 .tool-row label { display: inline-flex; align-items: center; gap: .35rem; }
-.tool-row input, .tool-row select { min-height: 34px; padding: .2rem .4rem; font: inherit; font-size: .85rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
-.tool-row input[type="datetime-local"] { width: 100%; max-width: 13.5rem; }
-.tool-row input[type="number"] { width: 5rem; }
+.tool-row input, .tool-row select { min-height: 36px; padding: .35rem .6rem; font: inherit; font-size: .85rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.tool-row input[type="datetime-local"] { width: 100%; max-width: 15rem; }
+.tool-row input[type="number"] { width: 5.75rem; }
 .tool-row input[type="text"] { flex: 1; min-width: 6rem; }
-.tool-row select { max-width: 100%; }
+.tool-row select { width: auto; max-width: 100%; }
 .tool-check { display: inline-flex; align-items: center; gap: .5rem; font-size: .88rem; cursor: pointer; }
 .tool-body .hint { margin: 0; font-size: .8rem; }
 .tool-body .btn { justify-self: start; }
@@ -734,3 +734,56 @@ textarea.plain { font-family: inherit; font-size: inherit; }
 @media (max-width: 760px) {
   .lasso-bar { left: 8px; right: 8px; bottom: 22px; }
 }
+
+/* "How far in…?" travel time areas */
+.rc-start span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #0b3d91; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); cursor: grab; }
+#reach-form .tool-row input[type="text"] { min-width: 8rem; }
+#rc-minutes { max-width: 9rem; }
+.rc-place { margin: 0; font-size: .85rem; color: var(--ink-2); }
+.rc-modes label { cursor: pointer; }
+.rc-method { display: flex; }
+.rc-method-note { padding-left: 1.6rem; }
+.rc-busy { margin: 0; font-size: .85rem; color: var(--brand); font-weight: 600; }
+.rc-results { font-size: .85rem; display: grid; gap: .35rem; }
+.rc-results:empty { display: none; }
+.rc-what { margin: 0; font-weight: 600; }
+.rc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.rc-list li { display: grid; grid-template-columns: auto auto 1fr; gap: .5rem; align-items: center; }
+.rc-swatch { width: 22px; height: 14px; border-radius: 3px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 35%, transparent); }
+.rc-band { font-weight: 600; white-space: nowrap; }
+.rc-area { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+#rc-actions { display: grid; gap: .45rem; }
+.rc-fallback { margin-top: .35rem; }
+
+/* ------------------------------------------------------------------ ⓘ explanations (js/info.js) */
+.info-btn {
+  display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0;
+  border: 1.5px solid var(--ink-2); border-radius: 50%; background: var(--surface); color: var(--ink-2);
+  font: italic 700 .78rem/1 Georgia, "Times New Roman", serif; cursor: pointer; vertical-align: middle;
+}
+.info-btn:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+.info-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* The box's own ⓘ sits on the summary row, top right */
+.tool-box { position: relative; }
+.tool-box[open] > summary { padding-right: 2.6rem; }
+.tool-body > .info-btn.box-info { position: absolute; top: .5rem; right: .6rem; }
+.with-info { display: inline-flex; align-items: center; gap: .4rem; }
+.info-pop { display: none; }
+.info-pop.is-open { display: block; position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 3000; }
+.info-pop:popover-open { display: block; }
+.info-pop {
+  width: min(26rem, calc(100vw - 2rem)); max-height: calc(100vh - 4rem); overflow: auto;
+  padding: .85rem 1rem 1rem; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  font-size: .9rem; line-height: 1.5; text-align: left; font-style: normal; font-weight: 400;
+}
+.info-pop::backdrop { background: rgba(16, 32, 48, .18); }
+.info-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .35rem; }
+.info-head h3 { margin: 0; font-size: 1rem; }
+.info-pop p { margin: .4rem 0 0; }
+.info-pop ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.info-pop li + li { margin-top: .2rem; }
+.anno-add-lbl { font-size: .82rem; font-weight: 600; color: var(--ink-2); }
+.storage-head { display: flex; justify-content: space-between; margin: 0 0 .3rem; }
+.storage-head .storage-title { margin: 0; }
+.lasso-hint .info-btn, .import-info .info-btn { margin-left: .3rem; }
