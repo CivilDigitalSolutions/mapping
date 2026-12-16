@@ -124,6 +124,7 @@ test('the interactive map file shows both, each with a key and a switch, and run
   // Travel areas: two areas and the start, with the key
   assert.equal(await page.locator('.leaflet-dmReach-pane path').count(), 3);
   const key = await page.locator('#v-reach').innerText();
+  assert.doesNotMatch(await page.locator('.leaflet-control-attribution').innerText(), /Travel areas/, 'an estimate needs no OpenStreetMap credit');
   assert.match(key, /Travel time areas[\s\S]*Walking at [\d.]+ mph \(rough estimate\)[\s\S]*Within 5 min[\s\S]*Within 10 min/);
   // Annotations: the area and the arrow's shaft as shapes, as in the app; the words, dots and arrowhead as pictures
   assert.ok(appShapes >= 2);

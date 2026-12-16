@@ -75,12 +75,20 @@ test('driving 20% faster than usual: asks for the longer times, shades the map, 
   const gj = JSON.parse(file.bytes.toString('utf8'));
   assert.deepEqual(gj.features.map((f) => f.properties.minutes ?? 'start'), [10, 20, 'start']);
   assert.equal(gj.features[0].properties.travel, 'Driving 20% faster than usual road speeds');
+  assert.match(gj.features[0].properties.source, /© OpenStreetMap contributors \(data under the Open Database Licence/, 'carries OpenStreetMap\'s credit');
 
   // Hide and show
   await page.uncheck('#rc-show');
   assert.equal(await areaPaths(page), 0);
   await page.check('#rc-show');
   assert.equal(await areaPaths(page), 2);
+
+  // The interactive map file credits OpenStreetMap for them
+  await page.click('#btn-export');
+  await page.check('[name=exportkind][value=map]');
+  const mapFile = (await download(page, () => page.click('#ex-go'))).bytes.toString('utf8');
+  assert.match(mapFile, /"credit":true/);
+  if (await page.locator('#dlg-export[open]').count()) await page.keyboard.press('Escape');
 
   // The PDF draws them, with their own key, without errors
   await page.click('#btn-export');
@@ -228,4 +236,69 @@ test('the security policy lets the app reach only the routing service it is set 
   assert.equal(csp, "'self' https://valhalla1.openstreetmap.de");
   const config = fs.readFileSync(new URL('../../js/config.js', import.meta.url), 'utf8');
   assert.match(config, /REACH_SERVICE = 'https:\/\/valhalla1\.openstreetmap\.de'/, 'config.js and the policy name the same service');
+});
+
+test('travel areas go into project files, and come back without asking the service again', async () => {
+  const a = await openApp(browser, server);
+  const asked = await standInService(a);
+  await loadSamples(a);
+  await openBox(a);
+  await a.check('input[name=rc-mode][value=cycle]');
+  await a.fill('#rc-minutes', '15, 30');
+  await a.fill('#rc-coords', '51.5074, -0.1278');
+  await a.click('#rc-coords-go');
+  await waitForText(a.locator('#reach-summary'), /^15, 30 min cycling$/);
+  // OpenStreetMap's credit is on the map (and so on the PDF and videos) whatever the background
+  assert.match(await a.locator('.leaflet-control-attribution').innerText(), /Travel areas © OpenStreetMap contributors, routed by Valhalla/);
+  const saved = await download(a, () => a.click('#btn-save-project'));
+  const project = JSON.parse(saved.bytes.toString('utf8'));
+  assert.equal(project.reach.method, 'roads');
+  assert.deepEqual(project.reach.bands.map((b) => b.minutes), [15, 30]);
+  assert.equal(project.reach.settings.mode, 'cycle');
+
+  // Another computer: the areas and their settings come back, and nothing is sent
+  const b = await openApp(browser, server);
+  const askedB = await standInService(b);
+  await b.setInputFiles('#project-input', saved.path);
+  await b.waitForFunction(() => document.querySelectorAll('.ds-card').length === 3);
+  await waitForText(b.locator('#reach-summary'), /^15, 30 min cycling$/);
+  assert.equal(await areaPaths(b), 2);
+  assert.equal(await b.locator('input[name=rc-mode][value=cycle]').isChecked(), true);
+  assert.equal(askedB.length, 0);
+
+  // Adding a second project keeps the areas already there, and says so
+  const estimate = JSON.parse(JSON.stringify(project));
+  estimate.reach.method = 'estimate';
+  estimate.reach.bands = [{ minutes: 5, polys: project.reach.bands[0].polys }];
+  const other = saved.path.replace(/\.json$/, '-2.json');
+  fs.writeFileSync(other, JSON.stringify(estimate));
+  await b.setInputFiles('#project-input', other);
+  await b.click('#confirm-buttons button[value=add]');
+  await waitForText(b.locator('#toast'), /travel time areas weren't added/);
+  assert.match(await b.locator('#reach-summary').innerText(), /^15, 30 min cycling$/);
+
+  // Replacing takes the file's areas, or none if it has none
+  await b.setInputFiles('#project-input', []);
+  await b.setInputFiles('#project-input', other);
+  await b.click('#confirm-buttons button[value=replace]');
+  await waitForText(b.locator('#reach-summary'), /^5 min cycling \(estimate\)$/);
+  assert.doesNotMatch(await b.locator('.leaflet-control-attribution').innerText(), /Travel areas/, 'an estimate needs no credit');
+  delete estimate.reach;
+  fs.writeFileSync(other, JSON.stringify(estimate));
+  await b.setInputFiles('#project-input', []);
+  await b.setInputFiles('#project-input', other);
+  await b.click('#confirm-buttons button[value=replace]');
+  await waitForText(b.locator('#reach-summary'), /^Travel time areas$/);
+  assert.equal(await areaPaths(b), 0);
+
+  // A damaged travel area in a file is left out; the rest of the project still opens
+  estimate.reach = { place: { lat: 999, lon: 0 }, bands: [{ minutes: 5, polys: '<script>' }] };
+  fs.writeFileSync(other, JSON.stringify(estimate));
+  await b.setInputFiles('#project-input', []);
+  await b.setInputFiles('#project-input', other);
+  await b.click('#confirm-buttons button[value=replace]');
+  await waitForText(b.locator('#toast'), /Opened 3 datasets/);
+  assert.equal(await areaPaths(b), 0);
+  assert.deepEqual(a.errors, []);
+  assert.deepEqual(b.errors, []);
 });

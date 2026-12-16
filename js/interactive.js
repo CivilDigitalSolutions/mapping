@@ -11,7 +11,7 @@ import { anchorFor, markerSvg } from './icons.js';
 import { layers } from './state.js';
 import { shownAnnotations } from './annotations.js';
 import { annoParts } from './annotationlayer.js';
-import { BAND_COLOURS, BAND_FILL_OPACITY, bandArea, bandLabel, reachBounds, resultTitle, shownReach } from './reach.js';
+import { BAND_COLOURS, BAND_FILL_OPACITY, bandArea, bandLabel, reachBounds, reachCredit, resultTitle, shownReach } from './reach.js';
 import { formatArea } from './measure.js';
 
 const ASSETS = ['vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'viewer/viewer.js', 'viewer/viewer.css'];
@@ -114,6 +114,7 @@ function reachData() {
   return {
     title: resultTitle(r),
     estimate: r.method === 'estimate',
+    credit: !!reachCredit(r), // areas that follow roads carry OpenStreetMap's credit (the viewer has the words)
     start: [r6(r.place.lat), r6(r.place.lon)],
     bounds: reachBounds(r),
     fillOpacity: BAND_FILL_OPACITY,

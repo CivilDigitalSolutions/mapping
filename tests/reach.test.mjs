@@ -163,6 +163,7 @@ test('labels, bounds and the GeoJSON file', () => {
   assert.deepEqual(ring[0], ring[ring.length - 1], 'GeoJSON rings are closed');
   assert.equal(gj.features[0].properties.minutes, 10);
   assert.match(gj.features[0].properties.method, /rough estimate/);
+  assert.equal(gj.features[0].properties.source, undefined, 'an estimate uses no outside data, so needs no credit');
   assert.deepEqual(gj.features[1].geometry.coordinates, [LONDON.lon, LONDON.lat]);
 });
 

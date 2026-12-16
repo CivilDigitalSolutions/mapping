@@ -61,6 +61,22 @@ export const DEFAULT_SETTINGS = {
   method: 'roads',
 };
 
+/**
+ * Areas that follow roads are made from OpenStreetMap data (ODbL), so wherever
+ * they're shown, saved or exported they carry OpenStreetMap's credit, whatever
+ * map background is chosen. A rough estimate uses no outside data and needs none.
+ */
+export const REACH_CREDIT_HTML = 'Travel areas &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, routed by Valhalla';
+export const REACH_CREDIT_TEXT = 'Travel time areas: © OpenStreetMap contributors (data under the Open Database Licence, https://www.openstreetmap.org/copyright); routing by Valhalla (https://valhalla.github.io/valhalla/)';
+
+/** The credit a result needs, as HTML for a map's attribution, or '' for a rough estimate. */
+export function reachCredit(result) {
+  return result?.method === 'roads' ? REACH_CREDIT_HTML : '';
+}
+
+/** The routing service is asked at most this often (also by dragging the start about). */
+export const MIN_ASK_GAP = 1000;
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
@@ -332,6 +348,7 @@ export function reachGeoJSON(result) {
           travel: describe(result.settings),
           method: result.method === 'estimate' ? `rough estimate (straight line × ${DETOUR} at ${formatSpeed(estimateKmh(result.settings), result.settings.unit)})` : 'following roads and paths (Valhalla, OpenStreetMap data)',
           area_km2: Math.round(bandArea(b) / 1e4) / 100,
+          ...(result.method === 'roads' ? { source: REACH_CREDIT_TEXT } : {}),
         },
         geometry: { type: 'MultiPolygon', coordinates: b.polys.map((poly) => poly.map(ring)) },
       })),

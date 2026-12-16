@@ -16,7 +16,7 @@ import { formatArea, formatLength } from './measure.js';
 import { map, mapClick, startPick, stopPick } from './mapview.js';
 import {
   BAND_COLOURS, BAND_FILL_OPACITY, DETOUR, MODES, bandArea, bandLabel, checkSettings, cleanResult, cleanSettings,
-  describe, estimateBands, estimateKmh, formatSpeed, fromUnit, longestMinutes, parseMinutes, reach, reachBounds,
+  MIN_ASK_GAP, describe, estimateBands, estimateKmh, formatSpeed, fromUnit, longestMinutes, parseMinutes, reach, reachBounds, reachCredit,
   reachGeoJSON, readServiceAnswer, serviceUrl, timeFactor, toUnit,
 } from './reach.js';
 import { DEFAULT_SPEED_UNIT } from './state.js';
@@ -33,6 +33,7 @@ let place = null;     // { lat, lon }: the starting place, before or after worki
 let layer = null;     // the shaded areas and the start marker
 let busy = null;      // AbortController while asking the routing service
 let renderer = null;
+let lastAsk = 0;      // when the routing service was last asked
 
 const online = () => !!REACH_SERVICE;
 
@@ -172,6 +173,11 @@ async function go() {
   const timer = setTimeout(() => ctl.abort('timeout'), TIMEOUT);
   setBusy('Working out the areas along roads and paths…');
   try {
+    // Kind to the free service: never more than one request a second, however fast the start is dragged about
+    const wait = lastAsk + MIN_ASK_GAP - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if (busy !== ctl) return;
+    lastAsk = Date.now();
     let res;
     try {
       res = await fetch(serviceUrl(REACH_SERVICE, place, s), { signal: ctl.signal, referrerPolicy: 'no-referrer', credentials: 'omit' });
@@ -227,7 +233,8 @@ function draw() {
     [...r.bands].reverse().forEach((b) => {
       const k = r.bands.indexOf(b);
       const color = BAND_COLOURS[k % BAND_COLOURS.length];
-      const style = { color, weight: 1.5, opacity: 0.9, fillColor: color, fillOpacity: BAND_FILL_OPACITY, interactive: false, pane: PANE, renderer, dashArray: r.method === 'estimate' ? '6 5' : null };
+      // The credit goes into the map's attribution line, and so onto the PDF and videos too
+      const style = { color, weight: 1.5, opacity: 0.9, fillColor: color, fillOpacity: BAND_FILL_OPACITY, interactive: false, pane: PANE, renderer, dashArray: r.method === 'estimate' ? '6 5' : null, attribution: reachCredit(r) || null };
       for (const poly of b.polys) {
         const shape = L.polygon(poly.map((ring) => ring.map((p) => [p.lat, p.lon])), style);
         shape.dmReach = { minutes: b.minutes, band: k }; // capture.js draws these on the PDF and videos
@@ -268,7 +275,7 @@ function list() {
   }).join('');
   const how = r.method === 'estimate'
     ? `Rough estimate: ${esc(formatSpeed(estimateKmh(r.settings), r.settings.unit))} for the time, as the crow flies, × ${DETOUR} for roads that wind about. Real areas follow the roads, so they're never this round.`
-    : `Following roads and paths (OpenStreetMap data, worked out by Valhalla), with no traffic and no waiting at junctions.${timeFactor(r.settings) !== 1 ? ` Worked out as the areas for ${r.bands.map((b) => Math.round(b.minutes * timeFactor(r.settings) * 10) / 10).join(', ')} minutes at usual speeds.` : ''}`;
+    : `Following roads and paths (© OpenStreetMap contributors, worked out by Valhalla), with no traffic and no waiting at junctions.${timeFactor(r.settings) !== 1 ? ` Worked out as the areas for ${r.bands.map((b) => Math.round(b.minutes * timeFactor(r.settings) * 10) / 10).join(', ')} minutes at usual speeds.` : ''}`;
   box.innerHTML = `<p class="rc-what">${esc(describe(r.settings))}</p><ul class="rc-list">${rows}</ul><p class="hint">${how}</p>`;
 }
 
@@ -356,6 +363,25 @@ function init() {
   $('#rc-geojson').addEventListener('click', saveGeoJSON);
   $('#rc-clear').addEventListener('click', clear);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mapClick.owner === 'reach') { stopPicking(); announce('Picking cancelled'); } });
+}
+
+/**
+ * Show travel areas from a project file, or take them away (null). The file's
+ * settings come with them, so the panel matches what's drawn. Nothing is sent.
+ */
+export function setReach(result) {
+  busy?.abort();
+  busy = null;
+  if (FEATURES.reach) { setBusy(''); setError(''); stopPicking(); }
+  reach.result = result || null;
+  place = result ? { ...result.place } : null;
+  if (result) { settings = cleanSettings(result.settings); saveSettings(); }
+  store.set('reach', reach.result);
+  if (!FEATURES.reach) return;
+  fillForm();
+  showPlace();
+  draw();
+  list();
 }
 
 /** Put back the settings and the areas from the last visit. */

@@ -124,11 +124,13 @@
   // ---------------------------------------------------------------- travel time areas
   // Longest time first, so the shorter ones sit on top and the shading deepens towards the start
   const R = D.reach;
+  // Areas that follow roads are made from OpenStreetMap data, so they carry its credit on any background
+  const REACH_CREDIT = 'Travel areas &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, routed by Valhalla';
   let reachLayer = null;
   if (R) {
     const parts = [];
     [...R.bands].reverse().forEach((b) => {
-      const style = { pane: 'dmReach', color: b.color, weight: 1.5, opacity: 0.9, fillColor: b.color, fillOpacity: R.fillOpacity, dashArray: R.estimate ? '6 5' : null, interactive: true, bubblingMouseEvents: true };
+      const style = { pane: 'dmReach', color: b.color, weight: 1.5, opacity: 0.9, fillColor: b.color, fillOpacity: R.fillOpacity, dashArray: R.estimate ? '6 5' : null, interactive: true, bubblingMouseEvents: true, attribution: R.credit === true ? REACH_CREDIT : null };
       b.polys.forEach((poly) => parts.push(L.polygon(poly, style).bindTooltip(`${esc(b.label)} · ${esc(R.title)}`, { sticky: true })));
     });
     parts.push(L.circleMarker(R.start, { pane: 'dmReach', radius: 7, color: '#fff', weight: 2.5, fillColor: '#0b3d91', fillOpacity: 1 }).bindTooltip('Starting place for the travel time areas'));
