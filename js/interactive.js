@@ -9,6 +9,10 @@ import { binColour, getScale, NO_VALUE, RAMP_CSS } from './colour.js';
 import { displayTimeZone } from './dates.js';
 import { anchorFor, markerSvg } from './icons.js';
 import { layers } from './state.js';
+import { shownAnnotations } from './annotations.js';
+import { annoParts } from './annotationlayer.js';
+import { BAND_COLOURS, BAND_FILL_OPACITY, bandArea, bandLabel, reachBounds, resultTitle, shownReach } from './reach.js';
+import { formatArea } from './measure.js';
 
 const ASSETS = ['vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'viewer/viewer.js', 'viewer/viewer.css'];
 
@@ -86,6 +90,42 @@ function datasetData(ds) {
   };
 }
 
+const r6 = (n) => +n.toFixed(6);
+const r6ll = (p) => [r6(p[0]), r6(p[1])];
+
+/**
+ * The annotations shown on the map, as the same ready-made shapes the app draws
+ * (see annoParts), in drawing order. The viewer only has to place them.
+ */
+function annotationData() {
+  return shownAnnotations().map((a) => annoParts(a).map((part) => ({
+    ...part,
+    ...(part.ring ? { ring: part.ring.map(r6ll) } : {}),
+    ...(part.points ? { points: part.points.map(r6ll) } : {}),
+    ...(part.at ? { at: r6ll(part.at) } : {}),
+  })));
+}
+
+/** The travel time areas shown on the map, with their key. */
+function reachData() {
+  const r = shownReach();
+  if (!r) return null;
+  const ring = (pts) => pts.map((p) => [r6(p.lat), r6(p.lon)]);
+  return {
+    title: resultTitle(r),
+    estimate: r.method === 'estimate',
+    start: [r6(r.place.lat), r6(r.place.lon)],
+    bounds: reachBounds(r),
+    fillOpacity: BAND_FILL_OPACITY,
+    bands: r.bands.map((b, k) => ({
+      label: bandLabel(b.minutes),
+      area: formatArea(bandArea(b)),
+      color: BAND_COLOURS[k % BAND_COLOURS.length],
+      polys: b.polys.map((poly) => poly.map(ring)),
+    })),
+  };
+}
+
 /**
  * Build the file. opts: { title, branding, basemap, view: null | { center, zoom }, filterText }
  * Returns a Blob (text/html).
@@ -105,6 +145,8 @@ export async function buildInteractiveMap(datasets, opts) {
       .map((b) => ({ id: b.id, name: b.name, url: b.url, options: b.options })),
     view: opts.view || null,
     datasets: datasets.map(datasetData),
+    annotations: annotationData(),
+    reach: reachData(),
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   const title = escHtml(data.title);
@@ -138,6 +180,11 @@ export async function buildInteractiveMap(datasets, opts) {
     <section aria-labelledby="v-list-title">
       <h2 id="v-list-title" class="v-sr">Datasets</h2>
       <ul class="v-list" id="v-list"></ul>
+    </section>
+    <section class="v-extras" id="v-extras" aria-labelledby="v-extras-title" hidden>
+      <h2 id="v-extras-title" class="v-h2">Also on this map</h2>
+      <div id="v-reach"></div>
+      <div id="v-anno"></div>
     </section>
     <p class="v-foot">Made with Data Mapper. Click a marker for its details. The map background needs an internet connection; the data is stored in this file.</p>
   </aside>

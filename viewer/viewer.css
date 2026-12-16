@@ -73,3 +73,13 @@ dialog.v-dlg::backdrop { background: rgba(10,20,30,.5); }
 
 /* Cell site sectors */
 .v-sector { cursor: pointer; transition: fill-opacity .1s; }
+/* Annotations and travel time areas */
+.v-extras { display: grid; gap: .6rem; }
+.v-extras[hidden] { display: none; }
+.v-h2 { font-size: .9rem; margin: 0; color: var(--ink-2); }
+.dm-anno-label, .dm-anno-head { background: none; border: none; }
+.dm-anno-label svg, .dm-anno-head svg { display: block; }
+.v-key { list-style: none; margin: .1rem 0 0; padding: 0; display: grid; gap: .25rem; font-size: .85rem; }
+.v-key li { display: grid; grid-template-columns: auto auto 1fr; gap: .5rem; align-items: center; }
+.v-key-label { font-weight: 600; }
+.v-swatch { width: 22px; height: 14px; border-radius: 3px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 35%, transparent); }

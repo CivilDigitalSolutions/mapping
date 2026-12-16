@@ -232,7 +232,7 @@
           <fieldset class="tool-group">
             <legend>Work it out</legend>
             <label class="tool-check rc-method"><input type="radio" name="rc-method" value="roads"> Following roads and paths</label>
-            <p class="hint rc-method-note" id="rc-roads-note">Sends only the starting place and these settings to the free <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a> routing service at <span id="rc-service-host"></span>, which uses OpenStreetMap roads. None of your data is sent.</p>
+            <p class="hint rc-method-note" id="rc-roads-note">Uses an online routing service. See <em>Privacy</em> under Help.</p>
             <label class="tool-check rc-method"><input type="radio" name="rc-method" value="estimate"> Rough estimate (nothing sent)</label>
             <p class="hint rc-method-note">A circle from the speed and the time, as the crow flies, allowing for roads that wind about. Works offline.</p>
           </fieldset>
@@ -707,6 +707,7 @@
         <p>Your data is kept in this browser on this device. Use <em>Save project file</em> in the Datasets panel to back it up, or to carry on from another computer with <em>Open project file</em>. If you remove a dataset by mistake, press <em>Undo</em> in the message that appears.</p>
         <h3>Privacy</h3>
         <p>Your data never leaves this device. It is stored in this browser so it's still here next time. The only outside requests are for the map background tiles, and an anonymous visit counter (GoatCounter). The counter uses no cookies and records only that the page was opened and which features were used, such as "exported a PDF". It never sees your coordinates or files.</p>
+        <p id="help-reach-privacy" hidden><strong>Travel time areas.</strong> When you choose <em>Following roads and paths</em> in <em>How far in…?</em>, the starting place and the travel settings (how you travel, the speed and the times) are sent to the free <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a> routing service at <span id="rc-service-host"></span>, which works out the areas from OpenStreetMap roads and paths. Nothing else is sent: none of your datasets, points, annotations or files. Nothing is sent until you ask for areas, or move the starting place after you have. The service is free and has no guarantee; if it is busy or can't be reached, the app says so. A <em>Rough estimate</em> is worked out on this device and sends nothing at all.</p>
         <h3>Keyboard</h3>
         <p>On the map, arrow keys pan, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Tab</kbd> moves between markers and <kbd>Enter</kbd> opens one.</p>
         <h3>Get in touch</h3>

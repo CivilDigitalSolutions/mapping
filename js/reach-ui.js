@@ -322,6 +322,7 @@ function init() {
     $$('.rc-method')[1].hidden = false;
     $$('.rc-method-note')[1].hidden = false;
   } else {
+    $('#help-reach-privacy').hidden = false;
     try { $('#rc-service-host').textContent = new URL(REACH_SERVICE).host; } catch { $('#rc-service-host').textContent = REACH_SERVICE; }
   }
   fillForm();

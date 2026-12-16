@@ -33,8 +33,9 @@ function ensurePane(map) {
  */
 export function screenAngle(map, from, to) {
   const z = 12; // any zoom gives the same angle; the projection only scales
-  const a = map.options.crs.latLngToPoint(L.latLng(from.lat, from.lon), z);
-  const b = map.options.crs.latLngToPoint(L.latLng(to.lat, to.lon), z);
+  const crs = map?.options.crs || L.CRS.EPSG3857;
+  const a = crs.latLngToPoint(L.latLng(from.lat, from.lon), z);
+  const b = crs.latLngToPoint(L.latLng(to.lat, to.lon), z);
   return (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180) / Math.PI;
 }
 
@@ -48,26 +49,65 @@ export function annoTitle(a) {
   return a.text ? `${KIND_LABELS[a.kind]}: ${a.text}` : KIND_LABELS[a.kind];
 }
 
-/** A label marker (a dot with the words beside it) at one spot. */
-function labelMarker(at, text, color, seq, title) {
+/** A dot with the words beside it, as an icon. */
+function labelIcon(text, color) {
   const icon = annoLabelIcon(text, color);
-  return L.marker([at.lat, at.lon], {
-    pane: PANE,
-    keyboard: false,
-    title,
-    icon: L.divIcon({ className: 'dm-anno-label', html: icon.svg, iconSize: [icon.w, icon.h], iconAnchor: icon.anchor }),
-  });
+  return { svg: icon.svg, w: icon.w, h: icon.h, anchor: icon.anchor, cls: 'dm-anno-label' };
 }
 
-/** The measurements written on the map beside a shape. */
-function tagMarker(at, lines, place, title) {
+/** The measurements written on the map beside a shape, as an icon. */
+function tagIcon(lines, place) {
   const icon = annoTagIcon(lines, place);
-  return L.marker([at.lat, at.lon], {
-    pane: PANE,
-    keyboard: false,
-    title,
-    icon: L.divIcon({ className: 'dm-anno-label dm-anno-tag', html: icon.svg, iconSize: [icon.w, icon.h], iconAnchor: icon.anchor }),
-  });
+  return { svg: icon.svg, w: icon.w, h: icon.h, anchor: icon.anchor, cls: 'dm-anno-label dm-anno-tag' };
+}
+
+/**
+ * What one annotation is made of, as plain shapes with no map: outlines
+ * (`ring`, filled), lines (`points`) and icons placed at a spot (`at`), each with
+ * its look, hover text, and `kind` (area / shaft / head / label), which says in
+ * which order the exports draw it. Points are [lat, lon].
+ * The on-screen map turns these into Leaflet layers (below), and the
+ * interactive map file stores them as they are, so all of them look the same.
+ */
+export function annoParts(a) {
+  const out = [];
+  const title = annoTitle(a);
+  const m = a.measure ? annoMeasure(a) : null;
+  const ll = (p) => [p.lat, p.lon];
+
+  if (a.kind === 'area' || a.kind === 'circle') {
+    // A circle is drawn as a fine outline, so the exports draw it like any other area
+    const ring = a.kind === 'circle' ? circleRing(a.at, a.radius) : a.ring;
+    out.push({ kind: 'area', ring: ring.map(ll), style: { className: 'dm-anno-area', color: a.color, weight: 2, opacity: 0.95, fillColor: a.color, fillOpacity: AREA_FILL_OPACITY }, tip: m ? `${title} · ${m.brief}` : title });
+    const centre = a.kind === 'circle' ? a.at : ringCentre(a.ring);
+    // The centre gets a dot when it means something: a circle's, or one whose position is measured
+    if (a.text || a.kind === 'circle' || m) out.push({ kind: 'label', at: ll(centre), icon: labelIcon(a.text, a.color), tip: title });
+    if (m) out.push({ kind: 'label', at: ll(centre), icon: tagIcon(m.tag, 'below'), tip: title });
+    return out;
+  }
+
+  const shaft = { className: 'dm-anno-shaft', color: a.color, weight: SHAFT_WEIGHT, opacity: 0.95 };
+
+  if (a.kind === 'line') {
+    out.push({ kind: 'shaft', points: a.points.map(ll), style: shaft, tip: m ? `${title} · ${m.brief}` : title });
+    // A dot at each end shows exactly where the measuring starts and stops
+    const first = a.points[0], last = a.points[a.points.length - 1];
+    out.push({ kind: 'label', at: ll(first), icon: labelIcon(a.text, a.color), tip: title });
+    out.push({ kind: 'label', at: ll(last), icon: labelIcon('', a.color), tip: title });
+    if (m) out.push({ kind: 'label', at: ll(last), icon: tagIcon(m.tag, 'beside'), tip: title });
+    return out;
+  }
+
+  if (a.kind === 'arrow') {
+    out.push({ kind: 'shaft', points: [ll(a.from), ll(a.to)], style: shaft, tip: title });
+    const head = annoArrowHead(a.color, screenAngle(null, a.from, a.to));
+    out.push({ kind: 'head', at: ll(a.to), icon: { svg: head.svg, w: head.w, h: head.h, anchor: head.anchor, cls: 'dm-anno-head' }, tip: title });
+    // The words sit at the tail, so the pointing end stays clear
+    if (a.text) out.push({ kind: 'label', at: ll(a.from), icon: labelIcon(a.text, a.color), tip: title });
+    return out;
+  }
+
+  return [{ kind: 'label', at: ll(a.at), icon: labelIcon(a.text, a.color), tip: title }];
 }
 
 /**
@@ -76,60 +116,22 @@ function tagMarker(at, lines, place, title) {
  * `seq` keeps the drawing order the same on the map and in exports.
  */
 function layersFor(map, a, seq) {
-  const out = [];
-  const mark = (layer, kind) => { layer.dmAnno = { kind, seq, id: a.id }; out.push(layer); return layer; };
-  const title = annoTitle(a);
-
-  const m = a.measure ? annoMeasure(a) : null;
-
-  if (a.kind === 'area' || a.kind === 'circle') {
-    const style = { pane: PANE, className: 'dm-anno-area', color: a.color, weight: 2, opacity: 0.95, fillColor: a.color, fillOpacity: AREA_FILL_OPACITY };
-    // A circle is drawn as a fine outline, so the exports draw it like any other area
-    const ring = a.kind === 'circle' ? circleRing(a.at, a.radius) : a.ring;
-    const poly = L.polygon(ring.map((p) => [p.lat, p.lon]), { ...style, renderer: ensurePane(map), bubblingMouseEvents: false });
-    poly.dmStyle = style; // the resting look, whatever the mouse is doing
-    poly.bindTooltip(m ? `${title} · ${m.brief}` : title, { sticky: true });
-    mark(poly, 'area');
-    const centre = a.kind === 'circle' ? a.at : ringCentre(a.ring);
-    // The centre gets a dot when it means something: a circle's, or one whose position is measured
-    if (a.text || a.kind === 'circle' || m) mark(labelMarker(centre, a.text, a.color, seq, title), 'label');
-    if (m) mark(tagMarker(centre, m.tag, 'below', title), 'label');
-    return out;
-  }
-
-  if (a.kind === 'line') {
-    const style = { pane: PANE, className: 'dm-anno-shaft', color: a.color, weight: SHAFT_WEIGHT, opacity: 0.95 };
-    const line = L.polyline(a.points.map((p) => [p.lat, p.lon]), { ...style, renderer: ensurePane(map), bubblingMouseEvents: false });
-    line.dmStyle = style;
-    line.bindTooltip(m ? `${title} · ${m.brief}` : title, { sticky: true });
-    mark(line, 'shaft');
-    // A dot at each end shows exactly where the measuring starts and stops
-    const first = a.points[0], last = a.points[a.points.length - 1];
-    mark(labelMarker(first, a.text, a.color, seq, title), 'label');
-    mark(labelMarker(last, '', a.color, seq, title), 'label');
-    if (m) mark(tagMarker(last, m.tag, 'beside', title), 'label');
-    return out;
-  }
-
-  if (a.kind === 'arrow') {
-    const style = { pane: PANE, className: 'dm-anno-shaft', color: a.color, weight: SHAFT_WEIGHT, opacity: 0.95 };
-    const shaft = L.polyline([[a.from.lat, a.from.lon], [a.to.lat, a.to.lon]], {
-      ...style, renderer: ensurePane(map), bubblingMouseEvents: false,
-    });
-    shaft.dmStyle = style;
-    shaft.bindTooltip(title, { sticky: true });
-    mark(shaft, 'shaft');
-    const head = annoArrowHead(a.color, screenAngle(map, a.from, a.to));
-    mark(L.marker([a.to.lat, a.to.lon], {
-      pane: PANE, keyboard: false, title,
-      icon: L.divIcon({ className: 'dm-anno-head', html: head.svg, iconSize: [head.w, head.h], iconAnchor: head.anchor }),
-    }), 'head');
-    // The words sit at the tail, so the pointing end stays clear
-    if (a.text) mark(labelMarker(a.from, a.text, a.color, seq, title), 'label');
-    return out;
-  }
-
-  return [mark(labelMarker(a.at, a.text, a.color, seq, title), 'label')];
+  return annoParts(a).map((part) => {
+    let layer;
+    if (part.icon) {
+      const ic = part.icon;
+      layer = L.marker(part.at, { pane: PANE, keyboard: false, title: part.tip, icon: L.divIcon({ className: ic.cls, html: ic.svg, iconSize: [ic.w, ic.h], iconAnchor: ic.anchor }) });
+    } else {
+      const style = { pane: PANE, ...part.style };
+      layer = part.ring
+        ? L.polygon(part.ring, { ...style, renderer: ensurePane(map), bubblingMouseEvents: false })
+        : L.polyline(part.points, { ...style, renderer: ensurePane(map), bubblingMouseEvents: false });
+      layer.dmStyle = style; // the resting look, whatever the mouse is doing
+      layer.bindTooltip(part.tip, { sticky: true });
+    }
+    layer.dmAnno = { kind: part.kind, seq, id: a.id };
+    return layer;
+  });
 }
 
 /**
