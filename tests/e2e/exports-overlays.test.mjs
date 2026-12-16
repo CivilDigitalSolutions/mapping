@@ -42,7 +42,7 @@ async function withOverlays() {
   await clickMap(page, 0.4, 0.6);
   await clickMap(page, 0.3, 0.8);
   await page.click('#anno-finish');
-  await saveDialog(page, 'Yard');
+  await saveDialog(page, '<b>Yard</b>');
   await page.click('#anno-box > summary');
 
   await page.click('#reach-box > summary');
@@ -79,6 +79,15 @@ test('the PDF and video drawing includes both, with the travel areas under the d
     }
     return { anno, reach, keyH: drawReachKey(ctx, shownReach(), 1) };
   });
+  // Hover text on the map shows the words as text, never as HTML
+  const tips = await page.evaluate(async () => {
+    const { map } = await import('./js/mapview.js');
+    const out = [];
+    map.eachLayer((l) => { if (l.dmAnno && l.getTooltip?.()) out.push(l.getTooltip().getContent()); });
+    return out;
+  });
+  assert.ok(tips.some((t) => t.includes('&lt;b&gt;Yard&lt;/b&gt;')), JSON.stringify(tips));
+  assert.ok(!tips.some((t) => t.includes('<b>')));
   assert.ok(found.anno > 200, `annotations drawn (${found.anno} red pixels)`);
   assert.ok(found.reach > 200, `travel areas drawn (${found.reach} blue pixels)`);
   assert.ok(found.keyH > 50, 'the travel areas have a key');
@@ -132,7 +141,7 @@ test('the interactive map file shows both, each with a key and a switch, and run
   assert.ok(await page.locator('.leaflet-dmAnno-pane .dm-anno-head').count() === 1, 'the arrowhead');
   const words = await page.locator('.leaflet-dmAnno-pane .dm-anno-label').allTextContents();
   assert.ok(words.some((w) => w.includes(HOSTILE)), 'the label is shown as text');
-  assert.ok(words.some((w) => w.includes('Way in')) && words.some((w) => w.includes('Yard')));
+  assert.ok(words.some((w) => w.includes('Way in')) && words.some((w) => w.includes('<b>Yard</b>')));
   assert.equal(await page.locator('.leaflet-dmAnno-pane img').count(), 0, 'nothing in the words became HTML');
   assert.match(await page.locator('#v-anno').innerText(), /Annotations[\s\S]*3 annotations/);
 

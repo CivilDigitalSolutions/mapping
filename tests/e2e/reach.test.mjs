@@ -55,6 +55,12 @@ test('driving 20% faster than usual: asks for the longer times, shades the map, 
   await page.fill('#rc-minutes', '10, 20');
   await page.fill('#rc-coords', '51.5074, -0.1278');
   await page.click('#rc-coords-go');
+  // Choosing the start sends nothing: following roads waits to be asked (Help → Privacy says so)
+  await settle(page);
+  await page.waitForTimeout(300);
+  assert.equal(asked.length, 0, 'nothing sent on choosing a place');
+  assert.match(await page.locator('#rc-place').innerText(), /Starting from 51\.50740, -0\.12780/);
+  await page.click('#rc-go');
 
   await waitForText(page.locator('#reach-summary'), /^10, 20 min driving$/);
   assert.equal(asked.length, 1, 'one request');
@@ -126,6 +132,7 @@ test('walking and cycling send their speed; a steady car speed is sent as a fixe
   await page.dispatchEvent('#rc-speed', 'change');
   await page.fill('#rc-minutes', '15');
   await page.click('#rc-centre');
+  await page.click('#rc-go');
   await waitForText(page.locator('#reach-summary'), /^15 min walking$/);
   assert.equal(asked[0].costing, 'pedestrian');
   assert.ok(Math.abs(asked[0].costing_options.pedestrian.walking_speed - 6.4) < 0.05, '4 mph is 6.4 km/h');
@@ -169,6 +176,7 @@ test("problems are explained, and a rough estimate is offered when the service c
   await page.fill('#rc-minutes', '10, soon');
   await page.fill('#rc-coords', '50.0, -30.0');
   await page.click('#rc-coords-go');
+  await page.click('#rc-go');
   assert.match(await page.locator('#rc-error').innerText(), /"soon" isn't a whole number/);
   await page.fill('#rc-minutes', '150');
   await page.click('#rc-go');
@@ -223,6 +231,31 @@ test('a rough estimate sends nothing, and moving the start works it out again', 
   assert.deepEqual(page.errors, []);
 });
 
+test('with no routing service set up, only estimates are offered and nothing is fetched', async () => {
+  const page = await openApp(browser, server);
+  // Serve config.js with REACH_SERVICE = '' (and remember saved "roads" settings from before)
+  await page.context().route(/\/js\/config\.js$/, async (r) => {
+    const res = await r.fetch();
+    r.fulfill({ response: res, body: (await res.text()).replace(/REACH_SERVICE = '[^']*'/, "REACH_SERVICE = ''") });
+  });
+  const fetched = [];
+  page.on('request', (r) => { if (/isochrone/.test(r.url())) fetched.push(r.url()); });
+  await page.evaluate(() => new Promise((ok) => {
+    const req = indexedDB.open('map-data-overlay', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => { const tx = req.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ method: 'roads', mode: 'car', minutes: [10] }, 'reach-settings'); tx.oncomplete = ok; };
+  }));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#storage-status')?.textContent.length > 0);
+  await openBox(page);
+  assert.ok(await page.locator('input[name=rc-method][value=roads]').isHidden());
+  assert.ok(await page.locator('#help-reach-privacy').isHidden(), 'no routing service to describe in Help');
+  await page.click('#rc-centre');
+  await waitForText(page.locator('#reach-summary'), /^10 min driving \(estimate\)$/);
+  assert.deepEqual(fetched, []);
+  assert.deepEqual(page.errors, []);
+});
+
 test('can be switched off with ?reach=0', async () => {
   const page = await openApp(browser, server, { query: '?reach=0' });
   assert.ok(await page.locator('#reach-box').isHidden());
@@ -247,6 +280,7 @@ test('travel areas go into project files, and come back without asking the servi
   await a.fill('#rc-minutes', '15, 30');
   await a.fill('#rc-coords', '51.5074, -0.1278');
   await a.click('#rc-coords-go');
+  await a.click('#rc-go');
   await waitForText(a.locator('#reach-summary'), /^15, 30 min cycling$/);
   // OpenStreetMap's credit is on the map (and so on the PDF and videos) whatever the background
   assert.match(await a.locator('.leaflet-control-attribution').innerText(), /Travel areas © OpenStreetMap contributors, routed by Valhalla/);

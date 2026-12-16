@@ -10,6 +10,7 @@
 import { annoLabelIcon, annoArrowHead, annoTagIcon } from './icons.js';
 import { KIND_LABELS, annoMeasure } from './annotations.js';
 import { circleRing, ringCentroid } from './measure.js';
+import { esc } from './util.js';
 
 /** Sits above the markers and the stop/gap/jump symbols, below Leaflet's tooltips (650). */
 const PANE = 'dmAnno';
@@ -127,7 +128,7 @@ function layersFor(map, a, seq) {
         ? L.polygon(part.ring, { ...style, renderer: ensurePane(map), bubblingMouseEvents: false })
         : L.polyline(part.points, { ...style, renderer: ensurePane(map), bubblingMouseEvents: false });
       layer.dmStyle = style; // the resting look, whatever the mouse is doing
-      layer.bindTooltip(part.tip, { sticky: true });
+      layer.bindTooltip(esc(part.tip), { sticky: true }); // Leaflet shows a string as HTML, and the words may come from someone else's project file
     }
     layer.dmAnno = { kind: part.kind, seq, id: a.id };
     return layer;

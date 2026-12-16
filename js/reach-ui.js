@@ -28,14 +28,16 @@ const PANE = 'dmReach';
 const PANE_Z = 350;
 const TIMEOUT = 30000;
 
-let settings = cleanSettings({ unit: DEFAULT_SPEED_UNIT });
+const online = () => !!REACH_SERVICE;
+/** Settings tidied, and kept to rough estimates when no routing service is set up. */
+const tidy = (s) => { const t = cleanSettings(s); if (!online()) t.method = 'estimate'; return t; };
+
+let settings = tidy({ unit: DEFAULT_SPEED_UNIT });
 let place = null;     // { lat, lon }: the starting place, before or after working out
 let layer = null;     // the shaded areas and the start marker
 let busy = null;      // AbortController while asking the routing service
 let renderer = null;
 let lastAsk = 0;      // when the routing service was last asked
-
-const online = () => !!REACH_SERVICE;
 
 // ------------------------------------------------------------------ the form
 
@@ -53,7 +55,7 @@ function readForm() {
   if (speedShown && $('#rc-speed').value.trim() !== '' && Number.isFinite(sp) && sp > 0) s.speeds[s.mode] = fromUnit(sp, s.unit);
   const mins = parseMinutes($('#rc-minutes').value);
   if (mins.minutes) s.minutes = mins.minutes;
-  return { s: cleanSettings(s), minutesError: mins.error || null };
+  return { s: tidy(s), minutesError: mins.error || null };
 }
 
 function fillForm() {
@@ -125,12 +127,19 @@ function showPlace() {
   p.innerHTML = place ? `Starting from <span class="mono">${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}</span>` : '';
 }
 
-function setPlace(lat, lon, { run = true } = {}) {
+/**
+ * Choosing a start never sends it anywhere by itself: following roads waits for
+ * "Show travel areas" (as Help → Privacy promises). Once areas are shown, moving
+ * the start works them out again, and a rough estimate (which sends nothing) is
+ * worked out straight away.
+ */
+function setPlace(lat, lon) {
   place = { lat, lon };
   stopPicking();
   showPlace();
   draw();
-  if (run) go();
+  if (reach.result || settings.method === 'estimate') go();
+  else announce('Starting place chosen. Press Show travel areas to work them out.');
 }
 
 function startPicking() {
@@ -163,6 +172,8 @@ async function go() {
   setError('');
   busy?.abort();
 
+  busy = null;
+  setBusy('');
   if (s.method === 'estimate') {
     show({ place: { ...place }, settings: s, method: 'estimate', made: Date.now(), bands: estimateBands(place, s) });
     return;
@@ -314,7 +325,7 @@ function onFormChange(e) {
   else if (t?.name === 'rc-method') settings.method = online() ? t.value : 'estimate';
   else if (t?.id === 'rc-car-speed') settings.carSpeed = t.value;
   else if (t?.id === 'rc-unit') settings.unit = t.value; // speeds are kept in km/h, so they're just shown again
-  settings = cleanSettings(settings);
+  settings = tidy(settings);
   showSpeed();
   saveSettings();
 }
@@ -375,7 +386,7 @@ export function setReach(result) {
   if (FEATURES.reach) { setBusy(''); setError(''); stopPicking(); }
   reach.result = result || null;
   place = result ? { ...result.place } : null;
-  if (result) { settings = cleanSettings(result.settings); saveSettings(); }
+  if (result) { settings = tidy(result.settings); saveSettings(); }
   store.set('reach', reach.result);
   if (!FEATURES.reach) return;
   fillForm();
@@ -388,7 +399,7 @@ export function setReach(result) {
 export async function showSavedReach() {
   if (!FEATURES.reach) return;
   const saved = await store.get('reach-settings');
-  if (saved) { settings = cleanSettings(saved); fillForm(); }
+  if (saved) { settings = tidy(saved); fillForm(); }
   const r = cleanResult(await store.get('reach'));
   if (r) {
     reach.result = r;
