@@ -258,7 +258,7 @@ export function estimateBands(place, s) {
   const kmh = estimateKmh(s);
   return s.minutes.map((minutes) => {
     const radius = (kmh * 1000 * minutes * DETOUR) / 60;
-    return { minutes, radius, polys: [[circleRing(place, Math.min(radius, 2000000), 120)]] };
+    return { minutes, radius, polys: [[circleRing(place, Math.min(radius, 2000000), 360)]] };
   });
 }
 

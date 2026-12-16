@@ -172,7 +172,7 @@ test('a saved result is checked before it is drawn', () => {
   const good = { place: LONDON, settings: s, method: 'estimate', made: 1, bands: estimateBands(LONDON, s) };
   const back = cleanResult(JSON.parse(JSON.stringify(good)));
   assert.equal(back.bands.length, 1);
-  assert.equal(back.bands[0].polys[0][0].length, 120);
+  assert.equal(back.bands[0].polys[0][0].length, 360);
   assert.equal(cleanResult(null), null);
   assert.equal(cleanResult({ ...good, place: { lat: 200, lon: 0 } }), null);
   assert.equal(cleanResult({ ...good, bands: [] }), null);

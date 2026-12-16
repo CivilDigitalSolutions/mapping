@@ -41,3 +41,8 @@ What the app does to stay within fair use:
 
 - Only the starting place and the travel settings are sent, and only to the routing service named in the Content-Security-Policy. Help → Privacy says so.
 - A starting place can be personal data, for example someone's home. FOSSGIS is based in Germany, so the request stays within GDPR's reach. If your privacy notice for clients lists who data goes to, add the routing service. *Rough estimate* sends nothing, for cases where even the place mustn't leave the device.
+
+## 5. GeographicLib (bundled): MIT licence, notice kept
+
+- `vendor/geographiclib/geodesic.mjs` is GeographicLib's geodesic routines 2.2.0 by Charles Karney, from the npm package `geographiclib-geodesic`. It measures distances, areas and circles on the WGS84 ellipsoid.
+- Unlike Valhalla, this code **is** distributed with the app. MIT asks for the copyright and permission notice to go with it: `vendor/geographiclib/LICENSE.txt` keeps it, and the file's first line names the library and its licence.

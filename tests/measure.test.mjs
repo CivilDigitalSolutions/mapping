@@ -3,14 +3,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  EARTH_RADIUS, circleArea, circleCircumference, circleRing, destination, distance, formatArea,
+  circleArea, circleCircumference, circleRing, destination, distance, formatArea,
   formatLatLon, formatLength, lineLength, ringArea, ringCentroid, ringCrosses, ringPerimeter,
   segmentLengths,
 } from '../js/measure.js';
 
 const near = (actual, expected, tolerance, msg) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${msg}: got ${actual}, expected ${expected} ± ${tolerance}`);
-const ONE_DEGREE = (EARTH_RADIUS * Math.PI) / 180; // metres along a meridian
+// Reference figures for the WGS84 ellipsoid, worked out here from its definition
+// (not from the library the app uses), so the app's measurements are checked independently.
+const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F), E = Math.sqrt(E2), B = A * (1 - F);
+const RAD = Math.PI / 180;
+const ALONG_EQUATOR = A * RAD;          // one degree along the equator, a circle of radius a: 111,319.491 m
+const MERIDIAN_DEGREE_0 = 110574.389;   // the first degree of latitude from the equator (published WGS84 figure)
+/** The area between two parallels and two meridians (authalic latitude formula). */
+function graticuleArea(lat1, lat2, dLon) {
+  const q = (p) => { const s = Math.sin(p * RAD); return s / (1 - E2 * s * s) + (1 / (2 * E)) * Math.log((1 + E * s) / (1 - E * s)); };
+  return (B * B * dLon * RAD / 2) * Math.abs(q(lat2) - q(lat1));
+}
+/** How far along a parallel one degree of longitude is (the geodesic is a hair shorter). */
+const parallelDegree = (lat) => (A * Math.cos(lat * RAD) / Math.sqrt(1 - E2 * Math.sin(lat * RAD) ** 2)) * RAD;
 
 /** A square `side` metres across, with its south-west corner at `sw`, drawn on the ground. */
 function groundSquare(sw, side) {
@@ -20,37 +32,38 @@ function groundSquare(sw, side) {
   return [sw, se, ne, nw];
 }
 
-test('measure: distances along the ground', () => {
-  near(distance({ lat: 0, lon: 0 }, { lat: 1, lon: 0 }), ONE_DEGREE, 0.01, 'one degree north');
-  // A degree of longitude shrinks with latitude: half as long at 60°
-  near(distance({ lat: 60, lon: 0 }, { lat: 60, lon: 1 }), ONE_DEGREE / 2, 30, 'one degree east at 60°N');
-  // London to Paris is about 344 km
-  near(distance({ lat: 51.5074, lon: -0.1278 }, { lat: 48.8566, lon: 2.3522 }), 343.9e3, 1000, 'London to Paris');
+test('measure: distances along the ground, on the WGS84 ellipsoid', () => {
+  near(distance({ lat: 0, lon: 0 }, { lat: 1, lon: 0 }), MERIDIAN_DEGREE_0, 0.001, 'one degree north from the equator');
+  near(distance({ lat: 0, lon: 0 }, { lat: 0, lon: 1 }), ALONG_EQUATOR, 0.001, 'one degree along the equator');
+  near(distance({ lat: 60, lon: 0 }, { lat: 60, lon: 1 }), parallelDegree(60), 1, 'one degree east at 60°N');
+  // London to Paris: 343.92 km on the ellipsoid (a sphere would say 343.56 km)
+  near(distance({ lat: 51.5074, lon: -0.1278 }, { lat: 48.8566, lon: 2.3522 }), 343923, 1, 'London to Paris');
   // Across the date line, the short way
-  near(distance({ lat: 0, lon: 179.5 }, { lat: 0, lon: -179.5 }), ONE_DEGREE, 0.01, 'over the date line');
+  near(distance({ lat: 0, lon: 179.5 }, { lat: 0, lon: -179.5 }), ALONG_EQUATOR, 0.001, 'over the date line');
 
   const pts = [{ lat: 0, lon: 0 }, { lat: 1, lon: 0 }, { lat: 1, lon: 1 }];
   assert.equal(segmentLengths(pts).length, 2);
-  near(lineLength(pts), 2 * ONE_DEGREE, 30, 'two legs');
+  near(lineLength(pts), MERIDIAN_DEGREE_0 + parallelDegree(1), 1, 'two legs');
   near(ringPerimeter(pts), lineLength(pts) + distance(pts[2], pts[0]), 0.001, 'a perimeter closes the shape');
   assert.equal(lineLength([pts[0]]), 0);
 });
 
 test('measure: areas are measured on the ground, not on the stretched map', () => {
-  // A one-degree box on the equator: R² · Δλ · (sin φ2 − sin φ1), exactly
+  // Boxes between parallels and meridians have an exact area on the ellipsoid.
+  // (Their north and south edges are parallels, not the shortest lines, so allow for that on big boxes.)
   const box = [{ lat: 0, lon: 0 }, { lat: 0, lon: 1 }, { lat: 1, lon: 1 }, { lat: 1, lon: 0 }];
-  const exact = EARTH_RADIUS ** 2 * (Math.PI / 180) * Math.sin(Math.PI / 180);
-  near(ringArea(box), exact, exact * 1e-9, 'equator box');
-  near(ringArea([...box].reverse()), exact, exact * 1e-9, 'drawn the other way round');
+  near(ringArea(box), graticuleArea(0, 1, 1), graticuleArea(0, 1, 1) * 1e-4, 'equator box, 1°');
+  near(ringArea([...box].reverse()), ringArea(box), 1e-3, 'drawn the other way round');
+  const small = [{ lat: 51.5, lon: -0.12 }, { lat: 51.5, lon: -0.11 }, { lat: 51.51, lon: -0.11 }, { lat: 51.51, lon: -0.12 }];
+  near(ringArea(small), graticuleArea(51.5, 51.51, 0.01), 0.5, 'London box, 0.01°, to half a square metre');
 
   // A one-kilometre square in London is one square kilometre, not 2.5
   near(ringArea(groundSquare({ lat: 51.5, lon: -0.12 }, 1000)), 1e6, 1e6 * 0.002, 'London square');
-  // And the same near the Arctic circle
   near(ringArea(groundSquare({ lat: 66, lon: 20 }, 5000)), 25e6, 25e6 * 0.003, 'Arctic square');
 
   // A shape over the date line measures the same as one anywhere else
   const shifted = box.map((p) => ({ lat: p.lat, lon: p.lon + 179.5 > 180 ? p.lon + 179.5 - 360 : p.lon + 179.5 }));
-  near(ringArea(shifted), exact, exact * 1e-9, 'over the date line');
+  near(ringArea(shifted), ringArea(box), 1e-3, 'over the date line');
 
   assert.equal(ringArea(box.slice(0, 2)), 0, 'two corners have no area');
 });
@@ -58,16 +71,20 @@ test('measure: areas are measured on the ground, not on the stretched map', () =
 test('measure: circles', () => {
   // Small circles are flat to within a hair
   near(circleArea(1000), Math.PI * 1e6, 1, 'one kilometre radius');
+  near(circleArea(1000, { lat: 51.5, lon: 0 }), Math.PI * 1e6, 1, 'one kilometre radius, in London');
   near(circleCircumference(1000), 2 * Math.PI * 1000, 0.001, 'circumference');
   // The drawn outline encloses (nearly) the same area, and every point is on the edge
   const centre = { lat: 53.48, lon: -2.24 };
   const ring = circleRing(centre, 2500);
   assert.equal(ring.length, 96);
-  ring.forEach((p) => near(distance(centre, p), 2500, 0.01, 'on the edge'));
-  near(ringArea(ring), circleArea(2500), circleArea(2500) * 0.001, 'outline area');
+  ring.forEach((p) => near(distance(centre, p), 2500, 0.001, 'on the edge, to the millimetre'));
+  near(ringArea(ring), circleArea(2500, centre), circleArea(2500, centre) * 0.001, 'outline area');
   // Centred on the circle
   const c = ringCentroid(ring);
   near(distance(c, centre), 0, 1, 'centre of the outline');
+  // North is north: the first point is due north of the centre, the quarter point due east
+  near(ring[0].lon, centre.lon, 1e-9, 'first point due north');
+  near(ring[24].lat, centre.lat, 1e-4, 'quarter point due east (a hair south, as a geodesic curves)');
 
   // Over the date line the outline stays in one piece (no jump of 360°)
   const wrap = circleRing({ lat: 0, lon: 179.99 }, 5000, 36);

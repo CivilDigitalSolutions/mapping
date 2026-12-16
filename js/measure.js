@@ -1,26 +1,33 @@
 // Measuring what you draw: lengths, areas, circles and centre points, worked out
-// on the round Earth rather than on the flat map. (The map is stretched more
+// on the Earth's real shape rather than on the flat map. (The map is stretched more
 // the further you go from the equator: in the UK a shape measured on the flat
 // map would come out about two and a half times too big.)
+//
+// The Earth is measured as the WGS84 ellipsoid, the shape GPS coordinates are
+// given on, using GeographicLib (Karney's geodesic algorithms, accurate to a few
+// nanometres). Treating it as a perfect sphere would be out by up to 0.3% for
+// distances and 0.5% for areas, which shows in the third figure of a measurement.
 //
 // Everything here is plain maths on { lat, lon } points, with no page or map,
 // so it can be tested on its own. Distances are metres and areas square metres
 // until they are written out for people, in metres or kilometres alongside
 // miles (feet only for 50 ft or less).
 
-export const EARTH_RADIUS = 6371008.8; // metres, the mean radius
+import geodesic from '../vendor/geographiclib/geodesic.mjs';
+
+const WGS84 = geodesic.Geodesic.WGS84;
+const G = geodesic.Geodesic;
+
+export const EARTH_RADIUS = 6371008.8; // metres, the mean radius (only used for laying shapes flat, below)
 export const MAX_CIRCLE_RADIUS = 1000000; // 1,000 km: past that a "circle" on a flat map is a strange shape
 
 const RAD = Math.PI / 180;
 const M_PER_FOOT = 0.3048;
 const M_PER_MILE = 1609.344;
 
-/** Great-circle distance between two points, in metres. */
+/** The shortest distance over the ground between two points, in metres (on the WGS84 ellipsoid). */
 export function distance(a, b) {
-  const dLat = (b.lat - a.lat) * RAD;
-  const dLon = (b.lon - a.lon) * RAD;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS * Math.asin(Math.min(1, Math.sqrt(h)));
+  return WGS84.Inverse(a.lat, a.lon, b.lat, b.lon, G.DISTANCE).s12;
 }
 
 /** The length of each leg of a line, in metres. */
@@ -44,19 +51,15 @@ export function ringPerimeter(ring) {
 const lonStep = (d) => ((d + 540) % 360) - 180;
 
 /**
- * The area inside an outline on the sphere, in square metres. Uses the
- * spherical excess of the polygon (Chamberlain & Duquette, 2007), the same way
- * most mapping software does. The outline closes itself; which way round it was
- * drawn doesn't matter.
+ * The area inside an outline on the ground, in square metres (on the WGS84
+ * ellipsoid). The outline closes itself; which way round it was drawn doesn't
+ * matter, and neither does crossing the date line.
  */
 export function ringArea(ring) {
   if (ring.length < 3) return 0;
-  let sum = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const p = ring[i], q = ring[(i + 1) % ring.length];
-    sum += lonStep(q.lon - p.lon) * RAD * (2 + Math.sin(p.lat * RAD) + Math.sin(q.lat * RAD));
-  }
-  return Math.abs((sum * EARTH_RADIUS * EARTH_RADIUS) / 2);
+  const poly = WGS84.Polygon(false);
+  for (const p of ring) poly.AddPoint(p.lat, p.lon);
+  return Math.abs(poly.Compute(false, true).area);
 }
 
 /**
@@ -123,27 +126,35 @@ export function ringCrosses(ring) {
   return false;
 }
 
-/** The area of a circle drawn on the Earth's surface (a spherical cap), in square metres. */
-export function circleArea(radius) {
-  return 2 * Math.PI * EARTH_RADIUS * EARTH_RADIUS * (1 - Math.cos(radius / EARTH_RADIUS));
+/**
+ * A circle on an ellipsoid has no neat formula, so its area and circumference
+ * are measured round a 720-sided outline, then scaled up by how much a regular
+ * 720-sided shape falls short of its circle (about 1 part in 80,000 for the
+ * area). What's left over is far below the last figure shown.
+ */
+const FINE = 720;
+const AREA_SHORT = (FINE / (2 * Math.PI)) * Math.sin((2 * Math.PI) / FINE); // polygon area ÷ circle area
+const ROUND_SHORT = (FINE / Math.PI) * Math.sin(Math.PI / FINE);           // polygon perimeter ÷ circumference
+const MID = { lat: 45, lon: 0 };
+
+/** The area of a circle on the ground, in square metres. Give its centre for the exact figure there (it varies by under 0.5% from equator to pole). */
+export function circleArea(radius, centre = MID) {
+  return ringArea(circleRing(centre, radius, FINE)) / AREA_SHORT;
 }
 
-/** The distance round a circle on the Earth's surface, in metres. */
-export function circleCircumference(radius) {
-  return 2 * Math.PI * EARTH_RADIUS * Math.sin(radius / EARTH_RADIUS);
+/** The distance round a circle on the ground, in metres. */
+export function circleCircumference(radius, centre = MID) {
+  return ringPerimeter(circleRing(centre, radius, FINE)) / ROUND_SHORT;
 }
 
 /**
- * The point `metres` from `from` along the compass bearing `deg`. The longitude
- * is kept next to the starting one (it may go past ±180), so an outline drawn
- * across the date line stays in one piece on the map.
+ * The point `metres` from `from` along the compass bearing `deg` (on the WGS84
+ * ellipsoid). Its longitude carries on past ±180° rather than jumping back, so a
+ * shape over the date line stays in one piece on the map.
  */
 export function destination(from, deg, metres) {
-  const d = metres / EARTH_RADIUS, b = deg * RAD;
-  const p1 = from.lat * RAD, l1 = from.lon * RAD;
-  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
-  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
-  return { lat: p2 / RAD, lon: l2 / RAD };
+  const r = WGS84.Direct(from.lat, from.lon, deg, metres, G.LATITUDE | G.LONGITUDE | G.LONG_UNROLL);
+  return { lat: r.lat2, lon: r.lon2 };
 }
 
 /** The outline of a circle as `n` points, for drawing it on the map. */

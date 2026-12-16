@@ -88,7 +88,7 @@ function drawGhost() {
 export function readoutFor(kind, pts) {
   if (kind === 'circle' && pts.length > 1) {
     const r = Math.min(MAX_CIRCLE_RADIUS, distance(pts[0], pts[1]));
-    return r > 0 ? `Radius ${formatLength(r)} · Area ${formatArea(circleArea(r))}` : '';
+    return r > 0 ? `Radius ${formatLength(r)} · Area ${formatArea(circleArea(r, pts[0]))}` : '';
   }
   if (kind === 'area' && pts.length > 2) {
     return ringCrosses(pts)

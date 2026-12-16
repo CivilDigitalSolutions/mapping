@@ -4,15 +4,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CELL_DEFAULTS, MAX_RADIUS_METRES, cellSectors, cleanCell, destination, guessCellColumns, normaliseAzimuth, parseNumber, sectorOutline } from '../js/cellsites.js';
 import { CELL_SAMPLE } from '../js/samples.js';
+import { distance } from '../js/measure.js';
 
 const near = (a, b, eps) => assert.ok(Math.abs(a - b) <= eps, `${a} should be within ${eps} of ${b}`);
 
-// Metres between two points (haversine), to check outlines against the radius asked for
-function metres([la1, lo1], [la2, lo2]) {
-  const r = Math.PI / 180, R = 6371008.8;
-  const a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
+// Metres between two points on the WGS84 ellipsoid, to check outlines against the radius asked for
+const metres = ([la1, lo1], [la2, lo2]) => distance({ lat: la1, lon: lo1 }, { lat: la2, lon: lo2 });
 function bearing([la1, lo1], [la2, lo2]) {
   const r = Math.PI / 180;
   const y = Math.sin((lo2 - lo1) * r) * Math.cos(la2 * r);
