@@ -1,0 +1,9 @@
+# Weekly pull requests to keep dependencies up to date
+version: 2
+updates:
+  # Includes the libraries copied into vendor/. Their pull requests fail the tests
+  # until the new file is copied across too (see "Hosting" in README.md).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
