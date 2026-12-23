@@ -54,7 +54,9 @@ The weak point was **project files**. They're the one input that sets styles dir
 ### S6. Outdated PDF library (Low, fixed)
 jsPDF 2.5.1 has published advisories (CVE-2025-29907 and CVE-2025-57810: slowdowns or crashes caused by crafted images). In this app the only images given to jsPDF are its own map picture and the user's own logo, so the real risk was small. It's now upgraded to **jsPDF 4.2.1** with **AutoTable 5.0.9**, and all PDF tests pass.
 
-Other libraries: Leaflet 1.9.4 (current, no known advisories), PapaParse 5.4.1 (no known advisories), mp4-muxer 5.2.2 (no known advisories). All are bundled in `vendor/`, not loaded from outside servers.
+Other libraries: Leaflet 1.9.4 (current, no known advisories), PapaParse 5.7.2, mp4-muxer 5.2.2 (no known advisories). All are bundled in `vendor/`, not loaded from outside servers.
+
+**December 2026 update:** PapaParse 5.4.1 turned out to have a published advisory (GHSA-2m3w-6mh6-8j3w): a small crafted CSV file could freeze the tab. It's now upgraded to 5.7.2, with a test. The bundled libraries are also listed in `package.json`, so Dependabot can flag advisories in future, and a test checks that each copy in `vendor/` matches its listed version.
 
 ### S7. Service worker caching (Low, fixed)
 - The service worker saved *any* page it fetched as the offline copy of the app, so a 404 from a mistyped address could replace it. Now only a good copy of the app's own page is saved.

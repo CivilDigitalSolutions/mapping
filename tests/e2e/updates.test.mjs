@@ -15,7 +15,7 @@ before(async () => {
   server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     let file = path.join(ROOT, decodeURIComponent(u.pathname));
-    if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+    if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
     if (file.endsWith(path.sep)) file = path.join(file, 'index.html');
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404).end(); return; }

@@ -95,7 +95,7 @@ Labels, arrows, shaded areas, measured lines and circles you place yourself, for
 It's a static site with no build step. Any web server works.
 
 ```bash
-npm start            # or: python3 -m http.server 8080
+npm start            # or: python3 -m http.server 8080 --bind 127.0.0.1
 # open http://localhost:8080
 ```
 
@@ -122,6 +122,8 @@ Besides page views, it counts these feature uses, by name only: `import-file`, `
 ### Hosting for your organisation
 
 Copy the folder to any static host: GitHub Pages, Netlify, Azure Static Web Apps, an S3 bucket, or an internal IIS or nginx server. It must be served over **HTTPS** for the app to be installable. Once it's open in Chrome or Edge, use *Install app* in the address bar. On iOS, use *Share → Add to Home Screen*.
+
+The libraries in `vendor/` are copies of npm packages, listed with exact versions in `package.json` so that Dependabot can flag security problems in them. The app itself only uses the copies. To update one, change its version with `npm install --save-dev --save-exact <package>@<version>`, copy the new file from `node_modules/` into `vendor/`, and run the tests: they fail if a copy and its listed version don't match.
 
 When you change any app file, bump `VERSION` in `sw.js` so installed copies pick up the update.
 
@@ -197,6 +199,6 @@ js/config.js          Map tile providers
 sw.js                 Service worker (offline + tile cache)
 manifest.webmanifest  PWA manifest
 viewer/               The viewer inside interactive map files (script + styles)
-vendor/               Leaflet 1.9.4, PapaParse 5.4.1, jsPDF 4.2.1 + AutoTable 5.0.9, mp4-muxer 5.2.2, GeographicLib geodesic 2.2.0 (MIT; exported as a module, otherwise unchanged) (bundled for offline use)
+vendor/               Leaflet 1.9.4, PapaParse 5.7.2, jsPDF 4.2.1 + AutoTable 5.0.9, mp4-muxer 5.2.2, GeographicLib geodesic 2.2.0 (MIT; exported as a module, otherwise unchanged) (bundled for offline use)
 tests/                Unit tests (*.test.mjs) and browser tests (e2e/)
 ```
