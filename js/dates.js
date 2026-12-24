@@ -257,6 +257,9 @@ export function parseDateAndTime(dateVal, timeVal, order = 'dmy', zone) {
 
 // ------------------------------------------------------------------ formatting
 
+/** Newer browsers write UK winter time as "GMT+0"; keep the familiar "GMT". */
+const tidyZone = (s) => s.replace(/\bGMT[+-]0(?![\d:])/g, 'GMT');
+
 let displayZone = ''; // '' = this device's zone
 
 function makeFormatter() {
@@ -279,17 +282,17 @@ export function displayTimeZone() {
 /** Short form for scales and legends: "08:11" (withDate false) or "14 Mar, 08:11". Uses the display zone. */
 export function formatShort(ms, withDate) {
   const opts = withDate ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
-  try { return new Intl.DateTimeFormat(undefined, displayZone ? { ...opts, timeZone: displayZone } : opts).format(new Date(ms)); } catch { return formatDateTime(ms); }
+  try { return tidyZone(new Intl.DateTimeFormat(undefined, displayZone ? { ...opts, timeZone: displayZone } : opts).format(new Date(ms))); } catch { return formatDateTime(ms); }
 }
 
 /** Just the time of day, with seconds and the zone: "08:13:33 GMT". Uses the display zone. */
 export function formatTime(ms) {
   const opts = { timeStyle: 'long' };
-  try { return new Intl.DateTimeFormat(undefined, displayZone ? { ...opts, timeZone: displayZone } : opts).format(new Date(ms)); } catch { return formatDateTime(ms); }
+  try { return tidyZone(new Intl.DateTimeFormat(undefined, displayZone ? { ...opts, timeZone: displayZone } : opts).format(new Date(ms))); } catch { return formatDateTime(ms); }
 }
 
 export function formatDateTime(ms) {
-  return ms === null || ms === undefined ? '—' : dtf.format(new Date(ms));
+  return ms === null || ms === undefined ? '—' : tidyZone(dtf.format(new Date(ms)));
 }
 
 export function formatDuration(ms) {

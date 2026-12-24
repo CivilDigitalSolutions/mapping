@@ -12,7 +12,7 @@
   // ---------------------------------------------------------------- times
   const fmt = (o) => { try { return new Intl.DateTimeFormat(undefined, { ...o, timeZone: D.tz }); } catch { return new Intl.DateTimeFormat(undefined, o); } };
   const dtf = fmt({ dateStyle: 'medium', timeStyle: 'long' });
-  const fmtTime = (t) => (t == null ? '' : dtf.format(new Date(t)));
+  const fmtTime = (t) => (t == null ? '' : dtf.format(new Date(t)).replace(/\bGMT[+-]0(?![\d:])/g, 'GMT'));
 
   // ---------------------------------------------------------------- map
   const map = L.map('map', { zoomControl: true, keyboard: true, worldCopyJump: true, preferCanvas: false });
