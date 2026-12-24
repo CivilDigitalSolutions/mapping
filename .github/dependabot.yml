@@ -7,3 +7,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # The pinned GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
